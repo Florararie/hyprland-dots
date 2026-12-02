@@ -20,7 +20,6 @@ If your monitor names differ you will need to update them in the following files
 - `~/.config/hypr/config/monitors.lua`
 - `~/.config/hypr/config/rules.lua`
 - `~/.config/hypr/hyprlock.conf`
-- `~/.config/noctalia/settings.json`
 - `~/.config/wayle/config.toml`
 
 Run `hyprctl monitors` to find your monitor names.

@@ -1,6 +1,6 @@
 -- Set programs that you use
 local browser = "firefox"
-local terminal = "alacritty"
+local terminal = "kitty"
 local fileManager = "pcmanfm-qt"
 local taskmanager = "tux-manager"
 local powermenu = "sh ~/.config/hypr/scripts/powermenu.sh"
@@ -17,13 +17,6 @@ hl.config({
     },
 })
 
--- Example per-device config
--- See https://wiki.hypr.land/configuring/core/devices for more
-hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
-})
-
 -- Example binds, see https://wiki.hypr.land/configuring/core/binds for more
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
@@ -37,8 +30,9 @@ hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mainMod .. " + DELETE", hl.dsp.exec_cmd(screenshot))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper.sh"))
-hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("~/.config/hypr/scripts/panelSettings.sh"))
+hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("wayle panel settings"))
 hl.bind("CONTROL + SHIFT + ESCAPE", hl.dsp.exec_cmd(taskmanager))
+hl.bind("CONTROL + SHIFT + R", hl.dsp.reload_config())
 
 -- Toggles
 
@@ -69,12 +63,12 @@ hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" 
 hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
 hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
 
--- Switch workspaces with mainMod + [0-8]
--- Move active window to a workspace with mainMod + SHIFT + [0-8]
-for i = 1, 8 do
-    local key = i % 8 -- 8 maps to key 0
-    hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i}))
-    hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i, follow=false }))
+-- Switch workspaces with mainMod + [1-0] (0 = 10)
+-- Move active window to a workspace with mainMod + SHIFT + [1-0] (0 = 10)
+for i = 1, 10 do
+    local key = i % 10
+    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
 end
 
 -- Scroll through existing workspaces with mainMod + scroll

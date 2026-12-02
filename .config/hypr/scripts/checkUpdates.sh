@@ -1,98 +1,78 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 has_param() {
     local term="$1"
     shift
-    for arg; do
-        if [[ $arg == "$term" ]]; then
-            return 0
-        fi
+    for arg in "$@"; do
+        [[ "$arg" == "$term" ]] && return 0
     done
     return 1
 }
 
 wait_for_process_to_finish() {
     local process_name="$1"
-    local pid
-
-    while pid=$(pgrep -x "$process_name"); do
-        wait "$pid" 2>/dev/null || true
+    local attempts=0
+    while pgrep -x "$process_name" >/dev/null && (( attempts < 30 )); do
+        sleep 1
+        ((attempts++))
     done
-
-    sleep 2
 }
 
 check_arch_updates() {
-    if command -v paru &> /dev/null; then
+    local aur_helper=""
+    if command -v paru &>/dev/null; then
         aur_helper="paru"
-    else
+    elif command -v yay &>/dev/null; then
         aur_helper="yay"
     fi
 
+    local official_list=""
+    local aur_list=""
+
     if has_param "-tooltip" "$@"; then
-        command=" | head -n 50"
-        official_updates=""
-        aur_updates=""
         wait_for_process_to_finish "checkupdates"
-    else
-        command="2>/dev/null | wc -l"
-        official_updates=0
-        aur_updates=0
     fi
 
-    aur_command="$aur_helper -Qum $command"
-    official_command="checkupdates $command"
+    if ! has_param "-y" "$@"; then
+        official_list=$(checkupdates 2>/dev/null)
+    fi
 
-    if has_param "-y" "$@"; then
-        aur_updates=$(eval "$aur_command")
-    elif has_param "-p" "$@"; then
-        official_updates=$(eval "$official_command")
-    else
-        aur_updates=$(eval "$aur_command")
-        official_updates=$(eval "$official_command")
+    if ! has_param "-p" "$@" && [[ -n "$aur_helper" ]]; then
+        aur_list=$("$aur_helper" -Qum 2>/dev/null)
     fi
 
     if has_param "-tooltip" "$@"; then
-        if [ "$official_updates" ];then
+        if [[ -n "$official_list" ]]; then
             echo "pacman:"
-            echo "$official_updates"
+            echo "$official_list" | head -n 50
         fi
-        if [ "$official_updates" ] && [ "$aur_updates" ];then
+        if [[ -n "$official_list" && -n "$aur_list" ]]; then
             echo ""
         fi
-        if [ "$aur_updates" ];then
+        if [[ -n "$aur_list" ]]; then
             echo "AUR:"
-            echo "$aur_updates"
+            echo "$aur_list" | head -n 50
         fi
     else
-        total_updates=$((official_updates + aur_updates))
-        echo $total_updates
+        local official_count=0
+        local aur_count=0
+        [[ -n "$official_list" ]] && official_count=$(printf '%s\n' "$official_list" | wc -l)
+        [[ -n "$aur_list" ]] && aur_count=$(printf '%s\n' "$aur_list" | wc -l)
+        echo $((official_count + aur_count))
     fi
-
-
 }
 
 check_ubuntu_updates() {
-    result=$(apt-get -s -o Debug::NoLocking=true upgrade | grep -c ^Inst)
-    echo "$result"
+    apt-get -s -o Debug::NoLocking=true upgrade 2>/dev/null | grep -c '^Inst'
 }
 
 check_fedora_updates() {
-    result=$(dnf check-update -q | grep -v '^Loaded plugins' | grep -v '^No match for' | wc -l)
-    echo "$result"
+    dnf check-update -q 2>/dev/null | awk 'NF >= 3 && $1 !~ /^(Loaded|Last|Obsoleting)/ { count++ } END { print count+0 }'
 }
 
 case "$1" in
-    -arch)
-        check_arch_updates "$2" "$3"
-        ;;
-    -ubuntu)
-        check_ubuntu_updates
-        ;;
-    -fedora)
-        check_fedora_updates
-        ;;
-    *)
-        echo "0"
-        ;;
+    -arch)   check_arch_updates "$2" "$3" ;;
+    -ubuntu) check_ubuntu_updates ;;
+    -fedora) check_fedora_updates ;;
+    *)       echo "0" ;;
 esac

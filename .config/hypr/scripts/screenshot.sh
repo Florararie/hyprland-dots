@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DELAY=0
-HIDE_CURSOR=TRUE
+HIDE_CURSOR=FALSE
 THEME=~/.config/hypr/rofi/main.rasi
 SAVEDIR=~/Pictures/Screenshots
 SOUND_FILE="/usr/share/sounds/freedesktop/stereo/camera-shutter.oga"
@@ -33,25 +33,20 @@ show_menu() {
 set_delay() {
     local current_delay=$1
     while true; do
-        delay_input=$(rofi -dmenu -p "Delay (current: ${current_delay}s):" -theme $THEME)
+        delay_input=$(rofi -dmenu -p "Delay (current: ${current_delay}s):" \
+            -theme "$THEME" \
+            -theme-str '
+                listview { enabled: false; }
+                entry { placeholder: "Enter seconds (e.g. 5)..."; }
+            ')
         [ -z "$delay_input" ] && return 1
         if echo "$delay_input" | grep -qE '^[0-9]+$'; then
             DELAY=$delay_input
             return 0
         else
-            rofi -e "❌ Invalid input. Please enter a number - (EG: 5)" -theme $THEME
+            rofi -e "❌ Invalid input. Please enter a number - (EG: 5)" -theme "$THEME"
         fi
     done
-}
-
-set_hide_cursor() {
-    local choice
-    choice=$(printf 'TRUE\nFALSE\nCancel\n' | rofi -dmenu -i -p "Hide Cursor:" -theme $THEME)
-    case "$choice" in
-        TRUE)  HIDE_CURSOR=TRUE  ;;
-        FALSE) HIDE_CURSOR=FALSE ;;
-        *)     return ;;
-    esac
 }
 
 freezescreen() {
@@ -71,17 +66,31 @@ close_anim_on()  { hyprctl eval 'hl.animation({ leaf = "fadeLayersOut", enabled 
 maybe_hide_cursor() { [ "$HIDE_CURSOR" = TRUE ] && cursor_hide; }
 maybe_show_cursor() { [ "$HIDE_CURSOR" = TRUE ] && cursor_show; }
 
+SELECTED_ROW=0
+
 while true; do
-    choice=$(show_menu "$DELAY" "$HIDE_CURSOR" | rofi -dmenu -i -p "Screenshot:" -theme $THEME)
+    choice=$(show_menu "$DELAY" "$HIDE_CURSOR" | rofi -dmenu -i -p "Screenshot:" \
+        -selected-row "$SELECTED_ROW" \
+        -theme "$THEME" \
+        -theme-str '
+            element-icon { enabled: false; }
+            entry { placeholder: "Select capture mode..."; }
+        ')
     [ -z "$choice" ] && exit 0
 
     if [[ "$choice" == *"Set Delay"* ]]; then
         set_delay "$DELAY"
+        SELECTED_ROW=4
         continue
     fi
 
     if [[ "$choice" == *"Hide Cursor"* ]]; then
-        set_hide_cursor
+        if [ "$HIDE_CURSOR" = TRUE ]; then
+            HIDE_CURSOR=FALSE
+        else
+            HIDE_CURSOR=TRUE
+        fi
+        SELECTED_ROW=5
         continue
     fi
 

@@ -21,9 +21,9 @@ hl.window_rule({ match = { class = "steam", title = "Friends List" }, float = tr
 hl.window_rule({ match = { class = "steam", title = "Steam - Self Updater" }, float = true, center = true })
 hl.window_rule({ match = { title = "Protontricks at Home" }, float = true })
 
-hl.window_rule({ match = { class = "discord" }, workspace = "5" })
-hl.window_rule({ match = { class = "vesktop" }, workspace = "5" })
-hl.window_rule({ match = { class = "equibop" }, workspace = "5" })
+hl.window_rule({ match = { class = "discord" }, workspace = "6" })
+hl.window_rule({ match = { class = "vesktop" }, workspace = "6" })
+hl.window_rule({ match = { class = "equibop" }, workspace = "6" })
 
 --hl.window_rule({
 --    -- Ignore maximize requests from all apps. You'll probably like this.
@@ -54,8 +54,10 @@ hl.workspace_rule({ workspace = "1", monitor = "DP-2", default = true })
 hl.workspace_rule({ workspace = "2", monitor = "DP-2" })
 hl.workspace_rule({ workspace = "3", monitor = "DP-2" })
 hl.workspace_rule({ workspace = "4", monitor = "DP-2" })
+hl.workspace_rule({ workspace = "5", monitor = "DP-2" })
 
-hl.workspace_rule({ workspace = "5", monitor = "HDMI-A-1", default = true })
-hl.workspace_rule({ workspace = "6", monitor = "HDMI-A-1" })
+hl.workspace_rule({ workspace = "6", monitor = "HDMI-A-1", default = true })
 hl.workspace_rule({ workspace = "7", monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = "8", monitor = "HDMI-A-1" })
+hl.workspace_rule({ workspace = "9", monitor = "HDMI-A-1" })
+hl.workspace_rule({ workspace = "10", monitor = "HDMI-A-1" })

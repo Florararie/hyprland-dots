@@ -1,3 +1,6 @@
+[general]
+tearing-mode = true
+
 [bar]
 inset-edge = 1.0
 inset-ends = 0.75
@@ -23,6 +26,7 @@ left = [
 center = [
     "media",
     "cava",
+    "idle-inhibit",
 ]
 right = [
     "systray",
@@ -87,7 +91,7 @@ label-max-length = 15
 [modules.network]
 label-show = false
 
-[modules.notification]
+[modules.notifications]
 label-show = false
 
 [modules.systray]
@@ -101,7 +105,7 @@ label-show = false
 location = "New York"
 units = "imperial"
 
-[[custom]]
+[[modules.custom]]
 id = "arch-updates"
 command = "~/.config/hypr/scripts/checkUpdates.sh -arch"
 mode = "poll"
@@ -109,7 +113,7 @@ interval-ms = 1440000
 restart-policy = "never"
 restart-interval-ms = 1000
 format = "{{ output }} "
-hide-if-empty = false
+hide-if-empty = true
 icon-name = "system-software-update-symbolic"
 icon-show = true
 icon-color = "auto"

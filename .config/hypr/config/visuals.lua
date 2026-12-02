@@ -35,20 +35,20 @@ hl.config({
         active_opacity   = 1.0,
         inactive_opacity = 0.88,
         dim_inactive     = true,
-        dim_strength     = 0.25,
+        dim_strength     = 0.15,
 
         shadow = {
             enabled        = true,
             range          = 80,
             render_power   = 3,
-            color          = "rgba(0d0d1aee)",
-            color_inactive = "rgba(0d0d1a88)",
+            color          = "rgba(000000cc)",
+            color_inactive = "rgba(00000088)",
             offset         = "0 4",
             scale          = 0.98,
         },
 
         glow = {
-            enabled        = true, -- disable if you dont like it
+            enabled        = true,
             range          = 15,
             render_power   = 3,
             color          = "rgba(0d0d1aee)",
@@ -118,6 +118,10 @@ hl.animation({ leaf = "windowsIn",      enabled = true, speed = 1, spring  = "wi
 hl.animation({ leaf = "windowsOut",     enabled = true, speed = 1, spring  = "windowBounce", style = "popin 90%" })
 hl.animation({ leaf = "windowsMove",    enabled = true, speed = 1, spring  = "windowMove" })
 
+-- Layers (rofi, bars, notifications)
+hl.animation({ leaf = "layersIn",       enabled = true, speed = 3, bezier  = "easeOut", style = "popin 90%" })
+hl.animation({ leaf = "layersOut",      enabled = true, speed = 3, bezier  = "easeIn",  style = "popin 90%" })
+
 -- Fades
 hl.animation({ leaf = "fadeIn",         enabled = true, speed = 3,  bezier  = "easeOut" })
 hl.animation({ leaf = "fadeOut",        enabled = true, speed = 3,  bezier  = "easeIn"  })
@@ -125,7 +129,9 @@ hl.animation({ leaf = "fadeSwitch",     enabled = true, speed = 3,  bezier  = "e
 hl.animation({ leaf = "fadeShadow",     enabled = true, speed = 3,  bezier  = "easeIn"  })
 hl.animation({ leaf = "fadeDim",        enabled = true, speed = 5,  bezier  = "easeOut" })
 hl.animation({ leaf = "fadePopupsIn",   enabled = true, speed = 3,  bezier  = "easeOut" })
-hl.animation({ leaf = "fadePopupsOut",  enabled = true, speed = 3,  bezier  = "easeOut" })
+hl.animation({ leaf = "fadePopupsOut",  enabled = true, speed = 3,  bezier  = "easeIn"  })
+hl.animation({ leaf = "fadeLayersIn",   enabled = true, speed = 3,  bezier  = "easeOut" })
+hl.animation({ leaf = "fadeLayersOut",  enabled = true, speed = 3,  bezier  = "easeIn"  })
 hl.animation({ leaf = "fadeDpms",       enabled = true, speed = 3,  bezier  = "easeOut" })
 
 -- Border

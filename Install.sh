@@ -39,8 +39,6 @@ pacman_packages=(
     nwg-look
     pcmanfm-qt
     kitty
-    alacritty
-    #corectrl
     lact
     tumbler
     hyprpaper
@@ -68,8 +66,8 @@ pacman_packages=(
 aur_packages=(
     qt6ct-kde # will replace with hyprqt6engine eventually (maybe?)
     wayle-bin
-    noctalia-shell # another option?
-    tuxmanager # GUI task manager
+    tuxmanager
+    catppuccin-gtk-theme-mocha
 )
 
 
@@ -128,9 +126,8 @@ backup_if_exists "$CONFIG_DIR/wayle"
 backup_if_exists "$CONFIG_DIR/noctalia"
 backup_if_exists "$CONFIG_DIR/qt5ct"
 backup_if_exists "$CONFIG_DIR/qt6ct"
-backup_if_exists "$CONFIG_DIR/alacritty"
+backup_if_exists "$CONFIG_DIR/kitty"
 backup_if_exists "$LOCAL_DIR/color-schemes"
-backup_if_exists "$LOCAL_DIR/themes"
 
 
 rsync -a "$REPO_DIR/.config/hypr/" "$CONFIG_DIR/hypr/"
@@ -138,9 +135,8 @@ rsync -a "$REPO_DIR/.config/wayle/" "$CONFIG_DIR/wayle/"
 rsync -a "$REPO_DIR/.config/noctalia/" "$CONFIG_DIR/noctalia/"
 rsync -a "$REPO_DIR/.config/qt5ct/" "$CONFIG_DIR/qt5ct/"
 rsync -a "$REPO_DIR/.config/qt6ct/" "$CONFIG_DIR/qt6ct/"
-rsync -a "$REPO_DIR/.config/alacritty/" "$CONFIG_DIR/alacritty/"
+rsync -a "$REPO_DIR/.config/alacritty/" "$CONFIG_DIR/kitty/"
 rsync -a "$REPO_DIR/.local/share/color-schemes/" "$LOCAL_DIR/color-schemes/"
-rsync -a "$REPO_DIR/.local/share/themes/" "$LOCAL_DIR/themes/"
 
 
 echo ""
