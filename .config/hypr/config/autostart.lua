@@ -4,7 +4,10 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("kill kded6")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle -c ~/.config/hypr/hypridle.conf")
-    hl.exec_cmd("wayle panel start")
+    
+    -- Choose only one
+    hl.exec_cmd("quickshell")
+    --hl.exec_cmd("wayle panel start")
         
     -- Choose only one
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")

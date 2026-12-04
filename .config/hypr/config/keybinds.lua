@@ -3,9 +3,17 @@ local browser = "firefox"
 local terminal = "kitty"
 local fileManager = "pcmanfm-qt"
 local taskmanager = "tux-manager"
-local powermenu = "sh ~/.config/hypr/scripts/powermenu.sh"
-local screenshot = "sh ~/.config/hypr/scripts/screenshot.sh"
-local menu = "rofi -show drun -show-icons -theme ~/.config/hypr/rofi/main.rasi"
+
+local function panel(quickshellAction, fallback)
+    return "if pgrep -x quickshell >/dev/null; then quickshell ipc call shell "
+        .. quickshellAction .. "; else " .. fallback .. "; fi"
+end
+
+local powermenu = panel("power", "~/.config/hypr/scripts/powermenu.sh")
+local screenshot = panel("screenshot", "sh ~/.config/hypr/scripts/screenshot.sh")
+local launcher = panel("launcher", "rofi -show drun -theme ~/.config/hypr/rofi/main.rasi")
+local settings = panel("settingsPanel", "wayle panel settings")
+local wallpaper = panel("wallpaper", "~/.config/hypr/scripts/wallpaper.sh")
 
 -- https://wiki.hypr.land/configuring/core/config-options/#input
 hl.config({
@@ -26,15 +34,14 @@ hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd(powermenu))
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(launcher))
+hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd(settings))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
+hl.bind(mainMod .. " + X", hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + DELETE", hl.dsp.exec_cmd(screenshot))
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper.sh"))
-hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("wayle panel settings"))
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(wallpaper))
 hl.bind("CONTROL + SHIFT + ESCAPE", hl.dsp.exec_cmd(taskmanager))
 hl.bind("CONTROL + SHIFT + R", hl.dsp.reload_config())
-
--- Toggles
 
 -- Thank fucking god I dont need a script for this anymore
 hl.bind(mainMod .. " + SHIFT + SPACE", function()

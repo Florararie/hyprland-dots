@@ -61,3 +61,15 @@ hl.workspace_rule({ workspace = "7", monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = "8", monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = "9", monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = "10", monitor = "HDMI-A-1" })
+
+hl.layer_rule({
+    name  = "quickshell-screenshot",
+    match = { namespace = "^quickshell-screenshot$" },
+    no_anim = true,
+})
+
+hl.layer_rule({
+    name  = "screenshot-overlays",
+    match = { namespace = "^(rofi|hyprpicker|selection)$" },
+    no_anim = true,
+})

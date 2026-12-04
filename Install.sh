@@ -60,6 +60,7 @@ pacman_packages=(
     ttf-hack
     ttf-jetbrains-mono
     pwvucontrol
+    quickshell
 )
 
 
@@ -123,7 +124,7 @@ mkdir -p "$CONFIG_DIR"
 mkdir -p "$LOCAL_DIR"
 backup_if_exists "$CONFIG_DIR/hypr"
 backup_if_exists "$CONFIG_DIR/wayle"
-backup_if_exists "$CONFIG_DIR/noctalia"
+backup_if_exists "$CONFIG_DIR/quickshell"
 backup_if_exists "$CONFIG_DIR/qt5ct"
 backup_if_exists "$CONFIG_DIR/qt6ct"
 backup_if_exists "$CONFIG_DIR/kitty"
@@ -132,7 +133,7 @@ backup_if_exists "$LOCAL_DIR/color-schemes"
 
 rsync -a "$REPO_DIR/.config/hypr/" "$CONFIG_DIR/hypr/"
 rsync -a "$REPO_DIR/.config/wayle/" "$CONFIG_DIR/wayle/"
-rsync -a "$REPO_DIR/.config/noctalia/" "$CONFIG_DIR/noctalia/"
+rsync -a "$REPO_DIR/.config/quickshell/" "$CONFIG_DIR/quickshell/"
 rsync -a "$REPO_DIR/.config/qt5ct/" "$CONFIG_DIR/qt5ct/"
 rsync -a "$REPO_DIR/.config/qt6ct/" "$CONFIG_DIR/qt6ct/"
 rsync -a "$REPO_DIR/.config/alacritty/" "$CONFIG_DIR/kitty/"

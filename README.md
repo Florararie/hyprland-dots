@@ -13,6 +13,11 @@ sh -c "$(curl -sS https://raw.githubusercontent.com/Florararie/hyprland-dots/ref
 
 <img src="/preview/desktop.png"/>
 
+## Bar / Shell
+
+By default uses a custom Quickshell configuration. But ships Wayle and my config with it as a fallback  
+If you want to use something else though, go ahead. I aint your mother :p
+
 ## Monitor Configuration
 This setup is configured for two monitors named `DP-2` (primary) and `HDMI-A-1` (secondary).
 If your monitor names differ you will need to update them in the following files:
@@ -20,6 +25,5 @@ If your monitor names differ you will need to update them in the following files
 - `~/.config/hypr/config/monitors.lua`
 - `~/.config/hypr/config/rules.lua`
 - `~/.config/hypr/hyprlock.conf`
-- `~/.config/wayle/config.toml`
 
-Run `hyprctl monitors` to find your monitor names.
+Run `hyprctl monitors` to find your monitor names. The Quickshell bar and its per-monitor layouts adapt to whatever monitors exist.

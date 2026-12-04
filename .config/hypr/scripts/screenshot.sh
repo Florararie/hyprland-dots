@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 DELAY=0
-HIDE_CURSOR=FALSE
 THEME=~/.config/hypr/rofi/main.rasi
 SAVEDIR=~/Pictures/Screenshots
 SOUND_FILE="/usr/share/sounds/freedesktop/stereo/camera-shutter.oga"
@@ -9,8 +8,6 @@ SOUND_FILE="/usr/share/sounds/freedesktop/stereo/camera-shutter.oga"
 mkdir -p "$SAVEDIR"
 
 cleanup() {
-    maybe_show_cursor
-    close_anim_on
     killhyprpicker
 }
 
@@ -18,14 +15,12 @@ trap cleanup EXIT
 
 show_menu() {
     local current_delay=$1
-    local current_hide=$2
     options=(
         "🖥️  Full Screen"
         "🪟  Current Window"
         "📐  Select Window"
         "✂️  Region"
         "⏱️  Set Delay [${current_delay}s]"
-        "🖱️  Hide Cursor [${current_hide}]"
     )
     printf '%s\n' "${options[@]}"
 }
@@ -58,18 +53,10 @@ killhyprpicker() {
     pidof -q hyprpicker && pkill hyprpicker
 }
 
-cursor_show()    { hyprctl eval 'hl.config({ cursor = { invisible = false } })'; }
-cursor_hide()    { hyprctl eval 'hl.config({ cursor = { invisible = true } })'; sleep 0.6; }
-close_anim_off() { hyprctl eval 'hl.animation({ leaf = "fadeLayersOut", enabled = false })'; }
-close_anim_on()  { hyprctl eval 'hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 6, bezier = "default" })'; }
-
-maybe_hide_cursor() { [ "$HIDE_CURSOR" = TRUE ] && cursor_hide; }
-maybe_show_cursor() { [ "$HIDE_CURSOR" = TRUE ] && cursor_show; }
-
 SELECTED_ROW=0
 
 while true; do
-    choice=$(show_menu "$DELAY" "$HIDE_CURSOR" | rofi -dmenu -i -p "Screenshot:" \
+    choice=$(show_menu "$DELAY" | rofi -dmenu -i -p "Screenshot:" \
         -selected-row "$SELECTED_ROW" \
         -theme "$THEME" \
         -theme-str '
@@ -81,16 +68,6 @@ while true; do
     if [[ "$choice" == *"Set Delay"* ]]; then
         set_delay "$DELAY"
         SELECTED_ROW=4
-        continue
-    fi
-
-    if [[ "$choice" == *"Hide Cursor"* ]]; then
-        if [ "$HIDE_CURSOR" = TRUE ]; then
-            HIDE_CURSOR=FALSE
-        else
-            HIDE_CURSOR=TRUE
-        fi
-        SELECTED_ROW=5
         continue
     fi
 
@@ -111,34 +88,30 @@ focused_monitor=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | 
 
 case "$choice" in
     "🖥️  Full Screen")
-        close_anim_off; maybe_hide_cursor
         grim -o "$focused_monitor" "$OUTFILE"
         ;;
     "🪟  Current Window")
-        close_anim_off; maybe_hide_cursor
-        geom=$(hyprctl activewindow -j | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+        geom=$(hyprctl activewindow -j | jq -r '"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])"')
         grim -g "$geom" "$OUTFILE"
         ;;
     # I stole this from grimblast lmao
     "📐  Select Window")
-        close_anim_off; freezescreen
+        freezescreen
         fullscreen_workspaces="$(hyprctl workspaces -j | jq -r 'map(select(.hasfullscreen) | .id)')"
         active_workspaces="$(hyprctl monitors -j | jq -r '[(foreach .[] as $monitor (0; if $monitor.specialWorkspace.name == "" then $monitor.activeWorkspace else $monitor.specialWorkspace end)).id]')"
         geom=$(hyprctl clients -j | jq -r \
             --argjson workspaces "$active_workspaces" \
             --argjson fullscreenWorkspaces "$fullscreen_workspaces" \
-            'map(select(([.workspace.id] | inside($workspaces)) and ([.workspace.id] | inside($fullscreenWorkspaces) | not) or .fullscreen > 0)) | .[] | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' | slurp)
+            'map(select(([.workspace.id] | inside($workspaces)) and ([.workspace.id] | inside($fullscreenWorkspaces) | not) or .fullscreen > 0)) | .[] | "\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])"' | slurp)
         killhyprpicker
-        [ -z "$geom" ] && { close_anim_on; exit 0; }
-        maybe_hide_cursor
+        [ -z "$geom" ] && exit 0
         grim -g "$geom" "$OUTFILE"
         ;;
     "✂️  Region")
-        close_anim_off; freezescreen
+        freezescreen
         geom=$(slurp)
         killhyprpicker
-        [ -z "$geom" ] && { close_anim_on; exit 0; }
-        maybe_hide_cursor
+        [ -z "$geom" ] && exit 0
         grim -g "$geom" "$OUTFILE"
         ;;
 esac
