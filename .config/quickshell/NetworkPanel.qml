@@ -31,6 +31,15 @@ Item {
         return null;
     }
 
+    readonly property var wiredDevice: {
+        var devices = Networking.devices.values;
+        for (var i = 0; i < devices.length; i++) {
+            if (devices[i].type === DeviceType.Wired && devices[i].connected)
+                return devices[i];
+        }
+        return null;
+    }
+
     readonly property var networks: {
         if (!wifiDevice)
             return [];
@@ -212,7 +221,64 @@ Item {
         PanelHeader {
             width: parent.width
             title: "Network"
-            meta: root.current ? root.current.name : "Offline"
+            meta: root.current
+                  ? root.current.name
+                  : (root.wiredDevice
+                     ? "Wired" + (root.wiredDevice.address !== ""
+                                  ? " · " + root.wiredDevice.address : "")
+                     : "Offline")
+        }
+
+        Item {
+            visible: root.wiredDevice !== null
+            width: parent.width
+            height: 30
+
+            Text {
+                id: wiredIcon
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "\uef44"
+                color: Theme.primary
+                font.family: Theme.fontFamily
+                font.pixelSize: 14
+            }
+
+            Text {
+                id: wiredLabel
+                anchors.left: wiredIcon.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Wired"
+                color: Theme.onSurface
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                font.weight: Font.Medium
+            }
+
+            Text {
+                anchors.left: wiredLabel.right
+                anchors.leftMargin: 8
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.wiredDevice
+                      ? root.wiredDevice.name
+                        + (root.wiredDevice.address !== ""
+                           ? " · " + root.wiredDevice.address : "")
+                      : ""
+                color: Theme.outlineVariant
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignRight
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontXs
+            }
+        }
+
+        Rectangle {
+            visible: root.wiredDevice !== null
+            width: parent.width
+            height: 1
+            color: Theme.alpha(Theme.onSurface, 0.08)
         }
 
         Item {

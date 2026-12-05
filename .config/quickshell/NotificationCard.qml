@@ -13,8 +13,25 @@ Item {
 
     readonly property bool critical: notification !== null
                                      && notification.urgency === NotificationUrgency.Critical
-    readonly property var actions: notification && notification.actions
-                                  ? notification.actions.slice(0, 3) : []
+    // Skip actions with no label (Discord sends a single empty-labelled
+    // "default" action) so they do not render as invisible chips. A default
+    // action is still worth surfacing, since it is the notification's click
+    // behaviour.
+    readonly property var actions: {
+        if (!notification || !notification.actions)
+            return [];
+        var out = [];
+        for (var i = 0; i < notification.actions.length; i++) {
+            var action = notification.actions[i];
+            var id = action.id !== undefined ? action.id : action.identifier;
+            var raw = action.label !== undefined ? action.label : action.text;
+            var label = raw ? raw.trim() : "";
+            if (label === "" && id !== "default")
+                continue;
+            out.push({ "id": id, "label": label === "" ? "Open" : label });
+        }
+        return out.slice(0, 3);
+    }
 
     function timeAgo(stamp) {
         if (!stamp)
@@ -38,7 +55,8 @@ Item {
             return "file://" + iconName;
         if (iconName.indexOf("image://") === 0)
             return iconName;
-        return Quickshell.iconPath(iconName, "");
+        return Quickshell.hasThemeIcon(iconName)
+               ? Quickshell.iconPath(iconName, true) : "";
     }
 
     readonly property string appIconUrl: {
@@ -52,7 +70,8 @@ Item {
             return resolved;
         var entry = notification.desktopEntry
                     ? DesktopEntries.heuristicLookup(notification.desktopEntry) : null;
-        return entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        return entry && entry.icon && Quickshell.hasThemeIcon(entry.icon)
+               ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
     // Quickshell reports notification file images as image://icon/<path>.

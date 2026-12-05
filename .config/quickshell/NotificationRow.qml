@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Services.Notifications
 
 // A notification row inside a grouped card. Unlike NotificationCard this does
@@ -20,8 +21,26 @@ Item {
 
     readonly property bool critical: notification !== null
                                      && notification.urgency === NotificationUrgency.Critical
-    readonly property var actions: notification && notification.actions
-                                  ? notification.actions.slice(0, 3) : []
+
+    // Skip actions with no label (Discord sends a single empty-labelled
+    // "default" action) so they do not render as invisible chips. A default
+    // action is still worth surfacing, since it is the notification's click
+    // behaviour.
+    readonly property var actions: {
+        if (!notification || !notification.actions)
+            return [];
+        var out = [];
+        for (var i = 0; i < notification.actions.length; i++) {
+            var action = notification.actions[i];
+            var id = action.id !== undefined ? action.id : action.identifier;
+            var raw = action.label !== undefined ? action.label : action.text;
+            var label = raw ? raw.trim() : "";
+            if (label === "" && id !== "default")
+                continue;
+            out.push({ "id": id, "label": label === "" ? "Open" : label });
+        }
+        return out.slice(0, 3);
+    }
 
     implicitHeight: content.implicitHeight + 18
 
@@ -47,7 +66,8 @@ Item {
             return "file://" + iconName;
         if (iconName.indexOf("image://") === 0)
             return iconName;
-        return Quickshell.iconPath(iconName, "");
+        return Quickshell.hasThemeIcon(iconName)
+               ? Quickshell.iconPath(iconName, true) : "";
     }
 
     readonly property string appIconUrl: {
@@ -61,8 +81,28 @@ Item {
             return resolved;
         var entry = notification.desktopEntry
                     ? DesktopEntries.heuristicLookup(notification.desktopEntry) : null;
-        return entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        return entry && entry.icon && Quickshell.hasThemeIcon(entry.icon)
+               ? Quickshell.iconPath(entry.icon, true) : "";
     }
+
+    // Quickshell reports notification file images as image://icon/<path>.
+    // Icons such as image://icon/discord are not bitmaps; skip those.
+    readonly property string imageUrl: {
+        if (!notification || notification.image === "")
+            return "";
+        var value = notification.image;
+        if (value.indexOf("image://icon/") === 0) {
+            var path = value.substring("image://icon/".length);
+            if (path.charAt(0) === "/")
+                return "file://" + path;
+            if (path.indexOf("http://") === 0 || path.indexOf("https://") === 0)
+                return path;
+        }
+        return value;
+    }
+
+    readonly property bool hasImage: imageUrl !== ""
+                                     && imageUrl.indexOf("image://icon/") !== 0
 
     Rectangle {
         anchors.fill: parent
@@ -95,7 +135,9 @@ Item {
         }
     }
 
-    Rectangle {
+    // Sender avatars replace the app icon here, so a Discord message shows the
+    // person who sent it rather than the Discord logo a second time.
+    ClippingRectangle {
         id: appIcon
         anchors.left: parent.left
         anchors.leftMargin: 10
@@ -110,12 +152,11 @@ Item {
 
         Image {
             id: appIconImage
-            anchors.centerIn: parent
-            width: 16
-            height: 16
-            sourceSize.width: 16
-            sourceSize.height: 16
-            source: root.appIconUrl
+            anchors.fill: parent
+            sourceSize.width: 26
+            sourceSize.height: 26
+            fillMode: Image.PreserveAspectCrop
+            source: root.hasImage ? root.imageUrl : root.appIconUrl
         }
 
         Text {

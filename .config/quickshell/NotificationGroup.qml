@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 
 // One app's notification stack. The group always renders as a single rounded
 // card: the header stays, collapsed previews sit inside it, and expanding
@@ -26,7 +27,25 @@ Item {
             return "file://" + iconName;
         if (iconName.indexOf("image://") === 0)
             return iconName;
-        return Quickshell.iconPath(iconName, "");
+        return Quickshell.hasThemeIcon(iconName)
+               ? Quickshell.iconPath(iconName, true) : "";
+    }
+
+    // Quickshell reports notification file images as image://icon/<path>.
+    // Icons such as image://icon/discord are not bitmaps; skip those.
+    function imageFor(data) {
+        if (!data || !data.image)
+            return "";
+        var value = data.image;
+        if (value.indexOf("image://icon/") === 0) {
+            var path = value.substring("image://icon/".length);
+            if (path.charAt(0) === "/")
+                return "file://" + path;
+            if (path.indexOf("http://") === 0 || path.indexOf("https://") === 0)
+                return path;
+            return "";
+        }
+        return value;
     }
 
     function iconFromData(data) {
@@ -40,7 +59,8 @@ Item {
             return resolved;
         var entry = data.desktopEntry
                     ? DesktopEntries.heuristicLookup(data.desktopEntry) : null;
-        return entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        return entry && entry.icon && Quickshell.hasThemeIcon(entry.icon)
+               ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
     readonly property string groupIconSource: {
@@ -215,7 +235,9 @@ Item {
                             onClicked: root.invoke(previewRow.modelData.id, "default")
                         }
 
-                        Rectangle {
+                        // Show the sender's avatar when the notification has
+                        // one, so grouped messages do not all look like the app.
+                        ClippingRectangle {
                             id: previewIcon
                             anchors.left: parent.left
                             anchors.leftMargin: 10
@@ -226,14 +248,17 @@ Item {
                             radius: 6
                             color: Theme.alpha(Theme.secondary, 0.1)
 
+                            readonly property string avatar: root.imageFor(previewRow.modelData)
+
                             Image {
                                 id: previewIconImage
-                                anchors.centerIn: parent
-                                width: 15
-                                height: 15
-                                sourceSize.width: 15
-                                sourceSize.height: 15
-                                source: root.iconFromData(previewRow.modelData)
+                                anchors.fill: parent
+                                sourceSize.width: 24
+                                sourceSize.height: 24
+                                fillMode: Image.PreserveAspectCrop
+                                source: previewIcon.avatar !== ""
+                                        ? previewIcon.avatar
+                                        : root.iconFromData(previewRow.modelData)
                             }
 
                             Text {

@@ -63,7 +63,8 @@ PanelWindow {
             return "file://" + iconName;
         if (iconName.indexOf("image://") === 0)
             return iconName;
-        return Quickshell.iconPath(iconName, "");
+        return Quickshell.hasThemeIcon(iconName)
+               ? Quickshell.iconPath(iconName, true) : "";
     }
 
     function toastIconSource(data) {
@@ -77,7 +78,8 @@ PanelWindow {
             return resolved;
         var entry = data.desktopEntry
                     ? DesktopEntries.heuristicLookup(data.desktopEntry) : null;
-        return entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        return entry && entry.icon && Quickshell.hasThemeIcon(entry.icon)
+               ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
     function imageSource(value) {

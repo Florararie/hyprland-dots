@@ -42,6 +42,34 @@ ShellRoot {
     }
 
 
+    // Some clients populate or replace a notification's actions after the
+    // Notification object has been delivered. Re-read the live object so the
+    // inbox snapshot does not keep a stale (usually empty) action list.
+    function updateActions(id) {
+        var live = root.trackedNotification(id);
+        if (!live)
+            return;
+
+        var actionList = [];
+        var actions = live.actions ? live.actions : [];
+        for (var i = 0; i < actions.length; i++) {
+            actionList.push({
+                "id": actions[i].identifier,
+                "label": actions[i].text
+            });
+        }
+
+        root.notifications = root.notifications.map(function (item) {
+            if (item.id !== id)
+                return item;
+            var copy = {};
+            for (var key in item)
+                copy[key] = item[key];
+            copy.actions = actionList;
+            return copy;
+        });
+    }
+
     function storeNotification(snap) {
         var next = [snap];
         for (var i = 0; i < root.notifications.length; i++) {
@@ -49,8 +77,37 @@ ShellRoot {
                 next.push(root.notifications[i]);
         }
         while (next.length > 40)
-            next.pop();
+            root.releaseRetention(next.pop().id);
         root.notifications = next;
+    }
+
+    // Quickshell destroys a notification as soon as an action is invoked, and
+    // the avatar of clients that send image-data (Discord) lives in an image
+    // handle owned by that object. Lock the object for as long as its inbox
+    // row exists so historical rows keep their sender picture.
+    property var retention: ({})
+
+    function retainNotification(notification) {
+        root.releaseRetention(notification.id);
+        var lock = retentionComponent.createObject(root);
+        if (!lock)
+            return;
+        lock.object = notification;
+        root.retention[notification.id] = lock;
+    }
+
+    function releaseRetention(id) {
+        var lock = root.retention[id];
+        if (!lock)
+            return;
+        delete root.retention[id];
+        lock.object = null;
+        lock.destroy();
+    }
+
+    function releaseAllRetention() {
+        for (var id in root.retention)
+            root.releaseRetention(id);
     }
 
     function pushToast(snap) {
@@ -112,6 +169,7 @@ ShellRoot {
             return item.id !== id;
         });
         root.removeToast(id);
+        root.releaseRetention(id);
     }
 
     function clearNotifications() {
@@ -121,6 +179,7 @@ ShellRoot {
 
         root.notifications = [];
         root.toasts = [];
+        root.releaseAllRetention();
         shellState.unread = 0;
     }
 
@@ -136,6 +195,12 @@ ShellRoot {
                 return;
             }
         }
+    }
+
+    Component {
+        id: retentionComponent
+
+        RetainableLock {}
     }
 
     NotificationServer {
@@ -156,12 +221,17 @@ ShellRoot {
             // Required for the server to keep the notification alive so its
             // actions can be invoked later from the inbox.
             notification.tracked = true;
+            root.retainNotification(notification);
             shellState.unread += 1;
 
             var snap = root.snapshot(notification);
             root.storeNotification(snap);
             if (!shellState.dnd)
                 root.pushToast(snap);
+
+            notification.actionsChanged.connect(function () {
+                root.updateActions(notification.id);
+            });
         }
     }
 

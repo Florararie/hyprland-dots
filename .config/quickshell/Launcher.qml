@@ -44,6 +44,52 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-launcher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    // Qt only reads the sizes listed in an icon theme's index.theme, so icons
+    // that app installers drop into non-standard hicolor folders (such as
+    // hicolor/900x900/apps) never resolve. Index those files ourselves.
+    property var hicolorFiles: ({})
+
+    Process {
+        id: iconScan
+        running: true
+        command: ["sh", "-c",
+            "find /usr/share/icons/hicolor \"$HOME/.local/share/icons/hicolor\" "
+            + "\\( -type f -o -type l \\) "
+            + "\\( -name '*.png' -o -name '*.svg' \\) 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var map = {};
+                var lines = text.split("\n");
+                for (var i = 0; i < lines.length; i++) {
+                    if (lines[i] === "")
+                        continue;
+                    var base = lines[i].substring(lines[i].lastIndexOf("/") + 1)
+                               .replace(/\.(png|svg)$/i, "").toLowerCase();
+                    if (!map[base])
+                        map[base] = "file://" + lines[i];
+                }
+                launcher.hicolorFiles = map;
+            }
+        }
+    }
+
+    // Quickshell.iconPath(name, "") returns image://icon/<name> even when the
+    // theme has no such icon, and that image provider paints the purple
+    // "missing texture" placeholder. Check the theme first instead.
+    function iconSource(entry) {
+        if (!entry || !entry.icon)
+            return "";
+        var icon = entry.icon;
+        if (icon.charAt(0) === "/")
+            return "file://" + icon;
+        if (icon.indexOf("image://") === 0)
+            return icon;
+        if (Quickshell.hasThemeIcon(icon))
+            return Quickshell.iconPath(icon, true);
+        var fallback = launcher.hicolorFiles[icon.toLowerCase()];
+        return fallback ? fallback : "";
+    }
+
     function refresh() {
         var needle = query.trim().toLowerCase();
         var entries = DesktopEntries.applications.values;
@@ -55,7 +101,12 @@ PanelWindow {
                 continue;
 
             var name = entry.name ? entry.name.toLowerCase() : "";
-            var haystack = name + " "
+            // Desktop ids and binary names are searchable too: many entries
+            // (nwg-look -> "GTK Settings") are not named after their package.
+            var id = entry.id ? entry.id.toLowerCase() : "";
+            var binary = entry.command && entry.command.length > 0
+                       ? String(entry.command[0]).split("/").pop().toLowerCase() : "";
+            var haystack = name + " " + id + " " + binary + " "
                          + (entry.genericName ? entry.genericName.toLowerCase() : "") + " "
                          + (entry.comment ? entry.comment.toLowerCase() : "") + " "
                          + (entry.keywords ? entry.keywords.join(" ").toLowerCase() : "");
@@ -304,15 +355,14 @@ PanelWindow {
                         sourceSize.width: 24
                         sourceSize.height: 24
                         fillMode: Image.PreserveAspectFit
-                        source: resultRow.modelData.icon
-                                ? Quickshell.iconPath(resultRow.modelData.icon, "")
-                                : ""
+                        source: launcher.iconSource(resultRow.modelData)
                     }
 
                     Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
+                        // Center the fallback glyph in the icon slot instead of
+                        // hugging the row's left margin.
+                        anchors.horizontalCenter: resultIcon.horizontalCenter
+                        anchors.verticalCenter: resultIcon.verticalCenter
                         visible: resultIcon.status !== Image.Ready
                         text: "\uf15b"
                         color: Theme.outlineVariant

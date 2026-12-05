@@ -98,13 +98,27 @@ Item {
 
                 Image {
                     id: avatarImage
-                    anchors.fill: parent
-                    source: "file://" + Quickshell.env("HOME")
+                    readonly property string faceSource: "file://"
+                            + Quickshell.env("HOME") + "/.face"
+                    readonly property string configSource: "file://"
+                            + Quickshell.env("HOME")
                             + "/.config/hypr/images/profile.png"
+                    property string chosenSource: faceSource
+                    anchors.fill: parent
+                    source: chosenSource
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 104
                     sourceSize.height: 104
                     asynchronous: true
+                    // The face file can change while the shell is running.
+                    cache: false
+
+                    // Fall back from ~/.face to the old profile.png and, if
+                    // neither loads, the glyph below stays visible.
+                    onStatusChanged: {
+                        if (status === Image.Error && chosenSource === faceSource)
+                            chosenSource = configSource;
+                    }
                 }
 
                 Text {
