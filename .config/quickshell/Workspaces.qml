@@ -25,6 +25,46 @@ Row {
                                     ? monitor.activeWorkspace.id
                                     : -1
 
+    // Hyprland flags individual windows as urgent when they request attention
+    // (which is how a file opened into an app on another workspace announces
+    // itself). Pulse that workspace until the window actually gets focus, the
+    // same way wayle's urgent workspace indicator does.
+    readonly property bool blink: blinkTimer.blinkOn
+    readonly property bool anyUrgent: {
+        var list = Hyprland.toplevels.values;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].urgent && list[i].workspace && list[i].workspace.id > 0)
+                return true;
+        }
+        return false;
+    }
+
+    function urgentCount(id) {
+        var list = Hyprland.toplevels.values;
+        var count = 0;
+        for (var i = 0; i < list.length; i++) {
+            var toplevel = list[i];
+            if (toplevel.urgent && toplevel.workspace
+                && toplevel.workspace.id === id)
+                count++;
+        }
+        return count;
+    }
+
+    Timer {
+        id: blinkTimer
+        interval: 500 // wayle's BLINK_INTERVAL
+        repeat: true
+        running: root.anyUrgent
+        property bool blinkOn: false
+
+        onRunningChanged: {
+            if (!running)
+                blinkOn = false;
+        }
+        onTriggered: blinkOn = !blinkOn
+    }
+
     function switchTo(id) {
         if (root.bridge)
             root.bridge.workspace(id);
@@ -55,6 +95,9 @@ Row {
             readonly property bool occupied: ws
                 && ws.lastIpcObject
                 && ws.lastIpcObject["windows"] > 0
+            readonly property bool urgent: !isActive
+                && ws && ws.id > 0
+                && root.urgentCount(ws.id) > 0
 
             visible: onThisScreen
             width: 28
@@ -70,11 +113,24 @@ Row {
                        : wsTouch.containsMouse
                          ? Theme.alpha(Theme.onSurface, 0.07)
                          : "transparent"
-                border.width: wsItem.isActive ? 1 : 0
-                border.color: Theme.alpha(Theme.primary, 0.35)
+                border.width: wsItem.isActive || wsItem.urgent ? 1 : 0
+                border.color: wsItem.urgent
+                              ? Theme.alpha(Theme.warning, 0.45)
+                              : Theme.alpha(Theme.primary, 0.35)
 
                 Behavior on color {
                     ColorAnimation { duration: Theme.animFast }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: Theme.warning
+                    opacity: wsItem.urgent ? (root.blink ? 0.22 : 0.03) : 0
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: 80 }
+                    }
                 }
             }
 
@@ -83,7 +139,9 @@ Row {
                 text: wsItem.ws ? wsItem.ws.name : ""
                 color: wsItem.isActive
                        ? Theme.primary
-                       : wsItem.occupied ? Theme.onSurface : Theme.outlineVariant
+                       : wsItem.urgent
+                         ? Theme.warning
+                         : wsItem.occupied ? Theme.onSurface : Theme.outlineVariant
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontMd
                 font.weight: wsItem.isActive ? Font.DemiBold : Font.Medium
