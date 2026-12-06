@@ -5,8 +5,11 @@ local fileManager = "pcmanfm-qt"
 local taskmanager = "tux-manager"
 
 local function panel(quickshellAction, fallback)
-    return "if pgrep -x quickshell >/dev/null; then quickshell ipc call shell "
-        .. quickshellAction .. "; else " .. fallback .. "; fi"
+    local cmd = "if pgrep -x quickshell >/dev/null; then quickshell ipc call shell " .. quickshellAction
+    if fallback and fallback ~= "" then
+        cmd = cmd .. "; else " .. fallback
+    end
+    return cmd .. "; fi"
 end
 
 local powermenu = panel("power", "~/.config/hypr/scripts/powermenu.sh")
@@ -14,6 +17,7 @@ local screenshot = panel("screenshot", "sh ~/.config/hypr/scripts/screenshot.sh"
 local launcher = panel("launcher", "rofi -show drun -theme ~/.config/hypr/rofi/main.rasi")
 local settings = panel("settingsPanel", "wayle panel settings")
 local wallpaper = panel("wallpaper", "~/.config/hypr/scripts/wallpaper.sh")
+local emoji = panel("emoji")
 
 -- https://wiki.hypr.land/configuring/core/config-options/#input
 hl.config({
@@ -35,6 +39,7 @@ hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(launcher))
+hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(emoji))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mainMod .. " + X", hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + DELETE", hl.dsp.exec_cmd(screenshot))
