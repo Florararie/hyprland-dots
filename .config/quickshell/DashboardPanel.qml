@@ -4,34 +4,122 @@ import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Networking
 import Quickshell.Bluetooth
-import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 Item {
     id: root
 
     required property ShellState state
     property MediaController media
+    property var weather: null
+    property var stats: null
+    property var nightLight: null
+
     signal launcherRequested()
     signal powerRequested()
     signal settingsRequested()
+    signal weatherRequested()
+    signal systemRequested()
 
     implicitWidth: 372
     implicitHeight: content.implicitHeight + Theme.panelPadding * 2
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var sinkAudio: sink && sink.audio ? sink.audio : null
     readonly property var btAdapter: Bluetooth.defaultAdapter
     property string uptime: ""
 
     readonly property int tileGap: 8
     readonly property real halfTile: (content.width - tileGap) / 2
 
+    readonly property bool weatherReady: root.weather !== null
+                                         && root.weather.configured
+                                         && root.weather.ready
+
+    // Power profiles --------------------------------------------------
+    // PowerProfiles is a live singleton, so the tile always shows whatever
+    // profile the system is currently on, including changes made elsewhere.
+    readonly property bool profilesAvailable: typeof PowerProfiles.profile === "number"
+    readonly property int powerProfile: root.profilesAvailable
+                                        ? PowerProfiles.profile
+                                        : PowerProfile.Balanced
+    readonly property string powerProfileLabel: {
+        if (!root.profilesAvailable)
+            return "Unavailable";
+        if (root.powerProfile === PowerProfile.PowerSaver)
+            return "Power Saver";
+        if (root.powerProfile === PowerProfile.Performance)
+            return "Performance";
+        return "Balanced";
+    }
+    readonly property string powerProfileIcon: {
+        if (root.powerProfile === PowerProfile.PowerSaver)
+            return "\uf06c";
+        if (root.powerProfile === PowerProfile.Performance)
+            return "\uf0e7";
+        return "\uf24e";
+    }
+    readonly property color powerProfileAccent: {
+        if (root.powerProfile === PowerProfile.PowerSaver)
+            return Theme.success;
+        if (root.powerProfile === PowerProfile.Performance)
+            return Theme.warning;
+        return Theme.primary;
+    }
+
+    // Saver -> Balanced -> Performance, wrapping back to Saver.
+    function cyclePowerProfile() {
+        if (!root.profilesAvailable)
+            return;
+        if (root.powerProfile === PowerProfile.PowerSaver)
+            PowerProfiles.profile = PowerProfile.Balanced;
+        else if (root.powerProfile === PowerProfile.Balanced)
+            PowerProfiles.profile = PowerProfile.Performance;
+        else
+            PowerProfiles.profile = PowerProfile.PowerSaver;
+    }
+
     function run(command) {
         Quickshell.execDetached(["bash", "-c", command]);
     }
 
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
+    function shortRate(value) {
+        var number = Number(value);
+        if (!isFinite(number) || number < 1)
+            return "0";
+        if (number < 1024)
+            return number.toFixed(0) + "B";
+        if (number < 1024 * 1024)
+            return (number / 1024).toFixed(0) + "K";
+        if (number < 1024 * 1024 * 1024)
+            return (number / (1024 * 1024)).toFixed(1) + "M";
+        return (number / (1024 * 1024 * 1024)).toFixed(1) + "G";
+    }
+
+    function statLabel(index) {
+        return index === 0 ? "CPU" : index === 1 ? "MEMORY" : "DISK";
+    }
+
+    function statValue(index) {
+        if (!root.stats)
+            return "—";
+        if (index === 0)
+            return Math.round(root.stats.cpuPercent) + "%";
+        if (index === 1)
+            return root.stats.formatBytes(root.stats.memUsedKb * 1024)
+                   + " / " + root.stats.formatBytes(root.stats.memTotalKb * 1024);
+        return root.stats.diskTotalBytes > 0
+               ? Math.round(root.stats.diskPercent) + "%  ·  "
+                 + root.stats.formatBytes(root.stats.diskUsedBytes)
+               : "—";
+    }
+
+    function statFraction(index) {
+        if (!root.stats)
+            return 0;
+        if (index === 0)
+            return root.stats.cpuPercent / 100;
+        if (index === 1)
+            return root.stats.memPercent / 100;
+        return root.stats.diskPercent / 100;
     }
 
     Timer {
@@ -397,29 +485,66 @@ Item {
                 accent: Theme.secondary
                 onClicked: root.state.idleInhibit = !root.state.idleInhibit
             }
+
+            QuickTile {
+                width: root.halfTile
+                height: 52
+                icon: "\uf186"
+                label: "Night light"
+                status: root.nightLight && root.nightLight.enabled ? "On" : "Off"
+                active: root.nightLight !== null && root.nightLight.enabled
+                accent: Theme.warning
+                onClicked: {
+                    if (root.nightLight)
+                        root.nightLight.setEnabled(!root.nightLight.enabled);
+                }
+            }
+
+            QuickTile {
+                width: root.halfTile
+                height: 52
+                icon: root.powerProfileIcon
+                label: "Power profile"
+                status: root.powerProfileLabel
+                active: root.profilesAvailable
+                        && root.powerProfile !== PowerProfile.Balanced
+                accent: root.powerProfileAccent
+                onClicked: root.cyclePowerProfile()
+            }
         }
 
+        // Weather overview -----------------------------------------------
         Rectangle {
             width: parent.width
-            height: 68
+            // Sized from the content plus a roomier bottom inset so the
+            // Today/Tomorrow row never sits on the card edge.
+            height: weatherContent.implicitHeight + 28
             radius: 11
-            color: Theme.alpha(Theme.onSurface, 0.03)
+            visible: root.weather !== null && root.weather.configured
+            color: weatherTouch.containsMouse
+                   ? Theme.alpha(Theme.tertiary, 0.07)
+                   : Theme.alpha(Theme.onSurface, 0.03)
             border.width: 1
             border.color: Theme.alpha(Theme.onSurface, 0.06)
 
             Column {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 6
+                id: weatherContent
+                anchors.top: parent.top
+                anchors.topMargin: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                spacing: 4
 
                 Item {
                     width: parent.width
-                    height: 18
+                    height: 13
 
                     Text {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "VOLUME"
+                        text: "WEATHER"
                         color: Theme.outlineVariant
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontXs
@@ -430,31 +555,227 @@ Item {
                     Text {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.sinkAudio
-                              ? (root.sinkAudio.muted
-                                 ? "muted"
-                                 : Math.round(root.sinkAudio.volume * 100) + "%")
-                              : "—"
-                        color: root.sinkAudio && root.sinkAudio.muted
-                               ? Theme.outlineVariant
-                               : Theme.onSurfaceVariant
+                        text: root.weather && root.weather.location !== ""
+                              ? root.weather.location
+                                + (root.weather.lastUpdated !== ""
+                                   ? " · " + root.weather.lastUpdated : "")
+                              : root.weather ? root.weather.city : ""
+                        color: Theme.outlineVariant
+                        elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontXs
                     }
                 }
 
-                Slider {
+                Item {
                     width: parent.width
-                    trackHeight: 3
-                    knobSize: 10
-                    value: root.sinkAudio ? root.sinkAudio.volume : 0
-                    to: 1.0
-                    interactive: root.sinkAudio !== null
-                    onMoved: function (value) {
-                        if (root.sinkAudio)
-                            root.sinkAudio.volume = value;
+                    height: 44
+
+                    Text {
+                        id: dashWeatherIcon
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.weather && root.weather.current
+                              ? root.weather.iconFor(root.weather.current.kind,
+                                                     root.weather.current.isDay)
+                              : "\ue312"
+                        color: Theme.tertiary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 26
+                    }
+
+                    Text {
+                        id: dashWeatherTemp
+                        anchors.left: dashWeatherIcon.right
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.weather ? root.weather.tempText : "--"
+                        color: Theme.onSurface
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 22
+                        font.weight: Font.DemiBold
+                    }
+
+                    Column {
+                        anchors.left: dashWeatherTemp.right
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 1
+
+                        Text {
+                            width: parent.width
+                            text: !root.weatherReady
+                                  ? (root.weather && root.weather.status === "loading"
+                                     ? "Fetching forecast…"
+                                     : root.weather && root.weather.status === "error"
+                                       ? root.weather.errorText : "No data yet")
+                                  : root.weather.labelFor(root.weather.current.kind)
+                            color: Theme.onSurface
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontMd
+                            font.weight: Font.Medium
+                        }
+
+                        Text {
+                            width: parent.width
+                            visible: root.weatherReady
+                            text: root.weatherReady
+                                  ? "Feels like " + Math.round(root.weather.current.feels)
+                                    + (root.weather.units === "fahrenheit" ? "°F" : "°C")
+                                    + "  ·  " + Math.round(root.weather.current.humidity) + "%"
+                                  : ""
+                            color: Theme.outlineVariant
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontXs
+                        }
                     }
                 }
+
+                Row {
+                    width: parent.width
+                    spacing: 16
+                    visible: root.weatherReady
+
+                    Repeater {
+                        model: root.weatherReady ? root.weather.days.slice(0, 2) : []
+
+                        delegate: Text {
+                            required property var modelData
+                            text: modelData.label + "  " + Math.round(modelData.max)
+                                  + "° / " + Math.round(modelData.min) + "°"
+                            color: Theme.onSurfaceVariant
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontXs
+                        }
+                    }
+                }
+            }
+
+            MouseArea {
+                id: weatherTouch
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.weatherRequested()
+            }
+        }
+
+        // System stats ----------------------------------------------------
+        Rectangle {
+            width: parent.width
+            height: 124
+            radius: 11
+            visible: root.stats !== null
+            color: statsTouch.containsMouse
+                   ? Theme.alpha(Theme.secondary, 0.055)
+                   : Theme.alpha(Theme.onSurface, 0.03)
+            border.width: 1
+            border.color: Theme.alpha(Theme.onSurface, 0.06)
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                Item {
+                    width: parent.width
+                    height: 13
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "SYSTEM"
+                        color: Theme.outlineVariant
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1
+                    }
+
+                    Text {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.stats && root.stats.sampled
+                              ? "\uf063 " + root.shortRate(root.stats.rxRate)
+                                + "  \uf062 " + root.shortRate(root.stats.txRate)
+                              : ""
+                        color: Theme.outlineVariant
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                    }
+                }
+
+                Repeater {
+                    model: 3
+
+                    delegate: Column {
+                        id: mini
+                        required property int index
+                        width: parent.width
+                        spacing: 4
+
+                        Item {
+                            width: parent.width
+                            height: 13
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.statLabel(mini.index)
+                                color: Theme.onSurfaceVariant
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontXs
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 0.8
+                            }
+
+                            Text {
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.statValue(mini.index)
+                                color: Theme.onSurface
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontXs
+                                font.weight: Font.Medium
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 4
+                            radius: 2
+                            color: Theme.alpha(Theme.onSurface, 0.08)
+
+                            Rectangle {
+                                width: Math.max(0, Math.min(1, root.statFraction(mini.index)))
+                                       * parent.width
+                                height: parent.height
+                                radius: parent.radius
+                                color: root.statFraction(mini.index) >= 0.9 ? Theme.error
+                                       : root.statFraction(mini.index) >= 0.7 ? Theme.warning
+                                       : Theme.primary
+
+                                Behavior on width {
+                                    NumberAnimation {
+                                        duration: Theme.animNormal
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            MouseArea {
+                id: statsTouch
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.systemRequested()
             }
         }
 

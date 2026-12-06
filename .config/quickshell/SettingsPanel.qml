@@ -518,6 +518,13 @@ PanelWindow {
             hoverEnabled: false
 
             onWheel: function (wheel) {
+                // While a dropdown is open the wheel belongs to its list;
+                // scrolling the page behind it as well made the list jump
+                // away from the pointer.
+                if (panel.selectItem !== null) {
+                    wheel.accepted = true;
+                    return;
+                }
                 var point = mapToItem(scroller, wheel.x, wheel.y);
                 if (point.x < 0 || point.y < 0
                         || point.x > scroller.width || point.y > scroller.height)

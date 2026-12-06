@@ -15,6 +15,15 @@ var catalog = [
     { "type": "media",         "label": "Media",          "hint": "Now playing label" },
     { "type": "cava",          "label": "CAVA",           "hint": "Audio spectrum" },
     { "type": "idle",          "label": "Idle inhibit",   "hint": "Keep the screen awake" },
+    { "type": "clipboard",     "label": "Clipboard",      "hint": "Recent copies from cliphist" },
+    { "type": "emoji",         "label": "Emoji",          "hint": "Search and copy an emoji" },
+    { "type": "weather",       "label": "Weather",        "hint": "Current conditions and forecast" },
+    { "type": "battery",       "label": "Battery",        "hint": "Charge and power profile" },
+    { "type": "nightlight",    "label": "Night light",    "hint": "Warm the screen with hyprsunset" },
+    { "type": "cpu",           "label": "CPU",            "hint": "Processor load" },
+    { "type": "ram",           "label": "Memory",         "hint": "Used memory" },
+    { "type": "storage",       "label": "Disk",           "hint": "Root filesystem usage" },
+    { "type": "netstat",       "label": "Network rate",   "hint": "Download and upload speed" },
     { "type": "tray",          "label": "System tray",    "hint": "Status notifier icons" },
     { "type": "updates",       "label": "Updates",        "hint": "Pending package count" },
     { "type": "volume",        "label": "Volume",         "hint": "Output volume" },
@@ -56,6 +65,18 @@ var optionCatalog = {
     ],
     "media": [
         { "key": "labelWidth", "label": "Label width", "type": "int", "min": 80, "max": 320, "step": 10, "default": 150 }
+    ],
+    "cpu": [
+        { "key": "showLabel", "label": "Show percent", "type": "bool", "default": true }
+    ],
+    "ram": [
+        { "key": "showLabel", "label": "Show percent", "type": "bool", "default": true }
+    ],
+    "storage": [
+        { "key": "showLabel", "label": "Show percent", "type": "bool", "default": true }
+    ],
+    "netstat": [
+        { "key": "showLabel", "label": "Show speeds", "type": "bool", "default": true }
     ]
 };
 

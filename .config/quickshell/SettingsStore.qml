@@ -55,8 +55,21 @@ Item {
         "toastPosition": "top-right",
         "toastImages": true,
         "notificationBlocklist": "",
+        // Keep the inbox across shell restarts (~/.local/share/quickshell).
+        "notificationHistory": true,
         "launcherWidth": 640,
+        "launcherCalculator": true,
+        "launcherUsageRanking": true,
+        // Invalidate the idle inhibitor while any MPRIS player is playing.
+        "idleInhibitOnPlayback": true,
         "workspaceScroll": true,
+        "nightLightEnabled": false,
+        "nightLightTemperature": 4500,
+        "weatherProvider": "open-meteo",
+        "weatherCity": "",
+        "weatherApiKey": "",
+        "weatherUnits": "fahrenheit",
+        "weatherRefreshMinutes": 15,
         "terminal": "kitty",
         "updateIntervalMinutes": 30,
         "hideUpdatesWhenZero": true,
@@ -87,7 +100,9 @@ Item {
         "toastTimeout": [1000, 30000],
         "toastMaxVisible": [1, 10],
         "launcherWidth": [400, 1600],
-        "updateIntervalMinutes": [1, 1440]
+        "updateIntervalMinutes": [1, 1440],
+        "nightLightTemperature": [1000, 6500],
+        "weatherRefreshMinutes": [5, 180]
     })
 
     // Bar geometry / look
@@ -161,9 +176,24 @@ Item {
     property string toastPosition: defaultValues.toastPosition
     property bool toastImages: defaultValues.toastImages
     property string notificationBlocklist: defaultValues.notificationBlocklist
+    property bool notificationHistory: defaultValues.notificationHistory
     property int launcherWidth: defaultValues.launcherWidth
+    property bool launcherCalculator: defaultValues.launcherCalculator
+    property bool launcherUsageRanking: defaultValues.launcherUsageRanking
+    property bool idleInhibitOnPlayback: defaultValues.idleInhibitOnPlayback
     property bool workspaceScroll: defaultValues.workspaceScroll
     property string terminal: defaultValues.terminal
+
+    // Night light
+    property bool nightLightEnabled: defaultValues.nightLightEnabled
+    property int nightLightTemperature: defaultValues.nightLightTemperature
+
+    // Weather
+    property string weatherProvider: defaultValues.weatherProvider
+    property string weatherCity: defaultValues.weatherCity
+    property string weatherApiKey: defaultValues.weatherApiKey
+    property string weatherUnits: defaultValues.weatherUnits
+    property int weatherRefreshMinutes: defaultValues.weatherRefreshMinutes
 
     // Updates
     property int updateIntervalMinutes: defaultValues.updateIntervalMinutes

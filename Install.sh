@@ -116,14 +116,21 @@ pacman_packages=(
     # Screenshots and clipboard
     grim
     slurp
+    cliphist
     wl-clipboard
 
     # Scripts and keybinds
     jq
+    curl
     playerctl
     libnotify
     brightnessctl
     pacman-contrib
+
+    # Power, battery and night light
+    upower
+    hyprsunset
+    power-profiles-daemon
 
     # Qt / GTK theming, cursors and icons
     qt5ct
@@ -135,10 +142,10 @@ pacman_packages=(
 
     # Fonts
     ttf-hack
-    ttf-jetbrains-mono
-    ttf-jetbrains-mono-nerd
     noto-fonts
     noto-fonts-emoji
+    ttf-jetbrains-mono
+    ttf-jetbrains-mono-nerd
     gsettings-desktop-schemas
 
     # Applications
@@ -275,8 +282,8 @@ echo "Enjoy  ~  <3"
 
 missing=()
 for cmd in Hyprland hyprctl hyprpaper hypridle hyprlock hyprshutdown \
-           quickshell kitty firefox rofi grim slurp wl-copy jq cava matugen \
-           nmcli wpctl; do
+           quickshell kitty firefox rofi grim slurp wl-copy cliphist jq cava \
+           matugen nmcli wpctl hyprsunset powerprofilesctl; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
 if [ "${#missing[@]}" -gt 0 ]; then

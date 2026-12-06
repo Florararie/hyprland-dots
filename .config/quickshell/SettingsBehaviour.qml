@@ -1,6 +1,8 @@
 import QtQuick
 
 Column {
+    id: behaviour
+
     property var panel
     width: parent ? parent.width : 0
     spacing: 2
@@ -222,6 +224,19 @@ Column {
         }
     }
 
+    SettingRow {
+        width: parent.width
+        label: "Keep history"
+        description: "Restore the inbox after a shell restart"
+        Toggle {
+            checked: panel.settings.notificationHistory
+            onToggled: function (checked) {
+                panel.settings.notificationHistory = checked;
+                panel.settings.save();
+            }
+        }
+    }
+
     SettingsDivider { }
 
     SettingsSectionTitle { title: "POWER MENU" }
@@ -341,5 +356,192 @@ Column {
                 panel.settings.save();
             }
         }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "Calculator"
+        description: "Type maths in the launcher; Enter copies the result"
+        Toggle {
+            checked: panel.settings.launcherCalculator
+            onToggled: function (checked) {
+                panel.settings.launcherCalculator = checked;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "Rank by usage"
+        description: "Move frequently launched apps to the top"
+        Toggle {
+            checked: panel.settings.launcherUsageRanking
+            onToggled: function (checked) {
+                panel.settings.launcherUsageRanking = checked;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingsDivider { }
+
+    SettingsSectionTitle { title: "IDLE" }
+
+    SettingRow {
+        width: parent.width
+        label: "Inhibit while playing"
+        description: "Keep the screen awake while media is playing"
+        Toggle {
+            checked: panel.settings.idleInhibitOnPlayback
+            onToggled: function (checked) {
+                panel.settings.idleInhibitOnPlayback = checked;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingsDivider { }
+
+    SettingsSectionTitle { title: "NIGHT LIGHT" }
+
+    SettingRow {
+        width: parent.width
+        label: "Enable"
+        description: "Warm the screen through hyprsunset"
+        Toggle {
+            checked: panel.settings.nightLightEnabled
+            onToggled: function (checked) {
+                panel.settings.nightLightEnabled = checked;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "Temperature"
+        description: "Lower is warmer; 6500 K is neutral"
+        SettingsStepper {
+            value: panel.settings.nightLightTemperature
+            minimum: 1000
+            maximum: 6500
+            step: 100
+            suffix: " K"
+            onMoved: function (value) {
+                panel.settings.nightLightTemperature = value;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingsDivider { }
+
+    SettingsSectionTitle { title: "WEATHER" }
+
+    SettingRow {
+        width: parent.width
+        label: "Provider"
+        description: "Open-Meteo needs no account or key"
+        SettingsSelect {
+            // Qualified on purpose: the dropdown owns a `panel` property of
+            // its own, so an unqualified `panel: panel` binds it to itself and
+            // silently stays null.
+            panel: behaviour.panel
+            options: [
+                { "value": "open-meteo", "label": "Open-Meteo (no key)" },
+                { "value": "weatherapi", "label": "WeatherAPI.com" },
+                { "value": "openweathermap", "label": "OpenWeatherMap" }
+            ]
+            value: behaviour.panel && behaviour.panel.settings
+                   ? behaviour.panel.settings.weatherProvider : ""
+            onSelected: function (value) {
+                panel.settings.weatherProvider = value;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "City"
+        description: "Place name or postcode used for the forecast"
+        SettingsCommandField {
+            value: panel.settings.weatherCity
+            placeholder: "e.g. Berlin"
+            onCommitted: function (value) {
+                panel.settings.weatherCity = value;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "API key"
+        description: "Only needed for WeatherAPI.com or OpenWeatherMap"
+        visible: panel.settings.weatherProvider !== "open-meteo"
+        SettingsCommandField {
+            value: panel.settings.weatherApiKey
+            placeholder: "provider API key"
+            onCommitted: function (value) {
+                panel.settings.weatherApiKey = value;
+                panel.settings.save();
+            }
+        }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "Units"
+        Row {
+            spacing: 6
+
+            SettingsChoiceButton {
+                label: "°C"
+                selected: panel.settings.weatherUnits === "celsius"
+                onClicked: {
+                    panel.settings.weatherUnits = "celsius";
+                    panel.settings.save();
+                }
+            }
+
+            SettingsChoiceButton {
+                label: "°F"
+                selected: panel.settings.weatherUnits === "fahrenheit"
+                onClicked: {
+                    panel.settings.weatherUnits = "fahrenheit";
+                    panel.settings.save();
+                }
+            }
+        }
+    }
+
+    SettingRow {
+        width: parent.width
+        label: "Refresh every"
+        SettingsStepper {
+            value: panel.settings.weatherRefreshMinutes
+            minimum: 5
+            maximum: 120
+            step: 5
+            suffix: " min"
+            onMoved: function (value) {
+                panel.settings.weatherRefreshMinutes = value;
+                panel.settings.save();
+            }
+        }
+    }
+
+    Item { width: 1; height: 10 }
+
+    Text {
+        width: parent.width
+        text: "Weather data comes from the selected provider. Open-Meteo is free and needs no account; the other two require an API key from their website."
+        color: Theme.outlineVariant
+        wrapMode: Text.Wrap
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontXs
+        lineHeight: 1.3
     }
 }

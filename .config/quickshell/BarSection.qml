@@ -132,6 +132,15 @@ Item {
                 border.color: Theme.alpha(Theme.onSurface, 0.07)
             }
 
+            // Swallows right clicks inside a module's own bounds when the
+            // module itself does not use them, so only genuinely empty bar
+            // space can open the dashboard. Modules that handle right clicks
+            // have their own MouseArea above this one.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+            }
+
             BarModule {
                 id: module
                 anchors.left: parent.left

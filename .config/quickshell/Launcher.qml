@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "Calc.js" as Calc
 
 PanelWindow {
     id: launcher
@@ -13,6 +14,57 @@ PanelWindow {
     property string query: ""
     property var results: []
     property int selected: 0
+
+    // Launch counts persisted in Quickshell's data directory. Keyed by the
+    // desktop entry id so renaming the displayed name does not reset it.
+    property var usage: ({})
+    readonly property string usagePath: Quickshell.dataDir + "/launcher-usage.json"
+
+    function usageFor(entry) {
+        if (!entry)
+            return 0;
+        var key = entry.id !== undefined && entry.id !== "" ? entry.id : entry.name;
+        var count = launcher.usage[String(key)];
+        return typeof count === "number" ? count : 0;
+    }
+
+    function recordUsage(entry) {
+        if (!entry || entry.calc === true)
+            return;
+        var key = entry.id !== undefined && entry.id !== "" ? entry.id : entry.name;
+        var next = {};
+        for (var existing in launcher.usage)
+            next[existing] = launcher.usage[existing];
+        next[String(key)] = launcher.usageFor(entry) + 1;
+        launcher.usage = next;
+        usageWriter.path = launcher.usagePath;
+        usageWriter.setText(JSON.stringify(next));
+    }
+
+    FileView {
+        id: usageReader
+        path: launcher.usagePath
+        blockLoading: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            var data = null;
+            try {
+                data = JSON.parse(text());
+            } catch (error) {
+                data = null;
+            }
+            launcher.usage = data && typeof data === "object" ? data : ({});
+        }
+    }
+
+    FileView {
+        id: usageWriter
+        path: launcher.usagePath
+        atomicWrites: true
+        watchChanges: false
+        printErrors: false
+    }
 
     readonly property var targetScreen: {
         var screens = Quickshell.screens;
@@ -90,6 +142,24 @@ PanelWindow {
         return fallback ? fallback : "";
     }
 
+    // Calculator rows are plain objects rather than DesktopEntry values, so
+    // the delegate checks `calc` before touching entry fields.
+    function calculatorRow() {
+        if (!launcher.settings || !launcher.settings.launcherCalculator)
+            return null;
+        if (launcher.query.trim() === "" || !Calc.looksLikeExpression(launcher.query))
+            return null;
+        var result = Calc.evaluate(launcher.query);
+        if (!result.ok)
+            return null;
+        return {
+            "calc": true,
+            "name": "= " + result.display,
+            "display": result.display,
+            "expression": launcher.query.trim().replace(/^=/, "").trim()
+        };
+    }
+
     function refresh() {
         var needle = query.trim().toLowerCase();
         var entries = DesktopEntries.applications.values;
@@ -125,15 +195,27 @@ PanelWindow {
             matches.push({ "entry": entry, "rank": rank, "name": name });
         }
 
+        var rankByUsage = launcher.settings && launcher.settings.launcherUsageRanking;
         matches.sort(function (a, b) {
+            if (rankByUsage) {
+                var usedA = launcher.usageFor(a.entry);
+                var usedB = launcher.usageFor(b.entry);
+                if (usedA !== usedB)
+                    return usedB - usedA;
+            }
             if (a.rank !== b.rank)
                 return a.rank - b.rank;
             return a.name.localeCompare(b.name);
         });
 
-        results = matches.map(function (match) {
+        var mapped = matches.map(function (match) {
             return match.entry;
         });
+        var calc = launcher.calculatorRow();
+        if (calc !== null)
+            mapped.unshift(calc);
+
+        results = mapped;
         selected = 0;
         if (resultsList)
             resultsList.positionViewAtBeginning();
@@ -151,6 +233,13 @@ PanelWindow {
         if (!entry)
             return;
 
+        // Calculator results are useful as a value, not as a program: copy it.
+        if (entry.calc === true) {
+            Quickshell.clipboardText = entry.display;
+            state.launcherOpen = false;
+            return;
+        }
+
         var command = entry.command;
         if (!command || command.length === 0)
             return;
@@ -159,6 +248,7 @@ PanelWindow {
             command = settings.terminalCommand().concat(["-e"], command);
 
         Quickshell.execDetached(command);
+        recordUsage(entry);
         state.launcherOpen = false;
     }
 
@@ -355,7 +445,8 @@ PanelWindow {
                         sourceSize.width: 24
                         sourceSize.height: 24
                         fillMode: Image.PreserveAspectFit
-                        source: launcher.iconSource(resultRow.modelData)
+                        source: resultRow.modelData.calc === true
+                                ? "" : launcher.iconSource(resultRow.modelData)
                     }
 
                     Text {
@@ -364,7 +455,7 @@ PanelWindow {
                         anchors.horizontalCenter: resultIcon.horizontalCenter
                         anchors.verticalCenter: resultIcon.verticalCenter
                         visible: resultIcon.status !== Image.Ready
-                        text: "\uf15b"
+                        text: resultRow.modelData.calc === true ? "\uf1ec" : "\uf15b"
                         color: Theme.outlineVariant
                         font.family: Theme.fontFamily
                         font.pixelSize: 16
@@ -390,11 +481,14 @@ PanelWindow {
 
                         Text {
                             width: parent.width
-                            visible: resultRow.modelData.genericName !== ""
+                            visible: resultRow.modelData.calc === true
+                                     || resultRow.modelData.genericName !== ""
                                      || resultRow.modelData.comment !== ""
-                            text: resultRow.modelData.genericName !== ""
-                                  ? resultRow.modelData.genericName
-                                  : resultRow.modelData.comment
+                            text: resultRow.modelData.calc === true
+                                  ? resultRow.modelData.expression + "  ·  copied on Enter"
+                                  : (resultRow.modelData.genericName !== ""
+                                     ? resultRow.modelData.genericName
+                                     : resultRow.modelData.comment)
                             color: Theme.outlineVariant
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily

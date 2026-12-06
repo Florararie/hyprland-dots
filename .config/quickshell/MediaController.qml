@@ -20,6 +20,15 @@ Item {
                                      && player.canSeek && length > 0
     readonly property bool hasPlayer: player !== null
     readonly property bool multiple: players.length > 1
+    // Any player, not just the selected one: a background browser tab counts
+    // as playback when deciding whether to hold the idle inhibitor.
+    readonly property bool anyPlaying: {
+        for (var i = 0; i < root.players.length; i++) {
+            if (root.players[i].isPlaying)
+                return true;
+        }
+        return false;
+    }
     readonly property bool canShuffle: player !== null && player.shuffleSupported
     readonly property bool shuffleOn: player !== null && player.shuffle
     readonly property bool canLoop: player !== null && player.loopSupported

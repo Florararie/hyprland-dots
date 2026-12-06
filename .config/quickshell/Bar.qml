@@ -15,6 +15,14 @@ PanelWindow {
     property var dismissNotification: function (id) {}
     property var clearNotifications: function () {}
     property var invokeNotification: function (id, actionId) {}
+    property var weather: null
+    property var stats: null
+    property var nightLight: null
+    property var clipboardEntries: []
+    property var refreshClipboard: function () {}
+    property var copyClipboard: function (id) {}
+    property var deleteClipboard: function (id) {}
+    property var clearClipboard: function () {}
     property string openPanel: ""
     property bool grabArmed: false
 
@@ -106,6 +114,10 @@ PanelWindow {
             grabTimer.restart();
         else if (autoHideAllowed())
             hideTimer.restart();
+        if (openPanel === "clipboard")
+            refreshClipboard();
+        else if (openPanel === "weather" && weather)
+            weather.refresh();
     }
 
     // Hide again once nothing keeps the bar revealed; called after panels or
@@ -162,6 +174,19 @@ PanelWindow {
                : (Edges.Bottom | Edges.Right);
     }
 
+    // Right-clicking the bar opens the dashboard under the pointer.
+    function toggleDashboardAt(x) {
+        if (openPanel === "dashboard") {
+            openPanel = "";
+            return;
+        }
+        panelAnchor.x = Math.max(0, Math.min(bar.width, x));
+        panelAnchor.y = 0;
+        panelAnchor.width = 1;
+        panelAnchor.height = bar.barHeight;
+        openPanel = "dashboard";
+    }
+
     function togglePanel(name, source) {
         var next = openPanel === name ? "" : name;
         if (next !== "") {
@@ -171,8 +196,11 @@ PanelWindow {
                 panelAnchor.y = point.y;
                 panelAnchor.width = Math.max(1, source.width);
                 panelAnchor.height = Math.max(1, source.height);
-            } else {
-                // Opened by IPC with no module click to reference.
+            } else if (openPanel !== "dashboard") {
+                // Opened by IPC with no module click to reference. A panel
+                // opened from the dashboard keeps the dashboard's anchor so
+                // it appears where the dashboard did instead of jumping to
+                // the middle of the bar.
                 panelAnchor.x = bar.width / 2;
                 panelAnchor.y = 0;
                 panelAnchor.width = 1;
@@ -226,10 +254,19 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    // Popups are children of this surface, so they can only receive keys when
+    // the bar asks for keyboard interactivity. Grab it while a panel is open
+    // so Escape works no matter where the pointer is; otherwise stay out of
+    // the way of the focused application.
+    WlrLayershell.keyboardFocus: bar.openPanel !== ""
+                                 ? WlrKeyboardFocus.Exclusive
+                                 : WlrKeyboardFocus.None
 
+    // Held by the manual toggle, or automatically while media is playing.
     IdleInhibitor {
-        enabled: bar.state ? bar.state.idleInhibit : false
+        enabled: (bar.state ? bar.state.idleInhibit : false)
+                 || (bar.settings && bar.settings.idleInhibitOnPlayback
+                     && bar.media && bar.media.anyPlaying)
         window: bar
     }
 
@@ -268,9 +305,25 @@ PanelWindow {
         anchors.fill: parent
         anchors.topMargin: bar.autoHideGap
         radius: settings ? settings.barRadius : Theme.barRadius
+
         // Must stay transparent: in floating mode the plate below is hidden
         // and this would otherwise paint a full-width white strip.
         color: "transparent"
+
+        // Empty-space catcher. It sits underneath the module rows, so modules
+        // keep their own left and right click behaviour; only clicks that no
+        // module claimed reach this area. Right-click opens the dashboard at
+        // the pointer, left-click closes an open panel.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function (mouse) {
+                if (mouse.button === Qt.RightButton)
+                    bar.toggleDashboardAt(mouse.x);
+                else if (bar.openPanel !== "")
+                    bar.openPanel = "";
+            }
+        }
 
         // The solid bar plate. Floating mode hides it and BarSection draws a
         // pill behind each module instead.
@@ -294,6 +347,15 @@ PanelWindow {
                     color: Theme.alpha(Theme.background, settings ? settings.barOpacity - 0.02 : 0.94)
                 }
             }
+        }
+
+        // Escape catcher for the bar surface itself. The panel popups are
+        // separate windows, so this covers the case where the compositor
+        // routes the key to the parent surface instead.
+        Item {
+            anchors.fill: parent
+            focus: bar.openPanel !== ""
+            Keys.onEscapePressed: bar.openPanel = ""
         }
 
         HoverHandler {
@@ -382,7 +444,8 @@ PanelWindow {
     HyprlandFocusGrab {
         active: bar.grabArmed
         windows: [bar, dashboardPopup, clockPopup, mediaPopup, volumePopup,
-                  networkPopup, bluetoothPopup, notificationsPopup]
+                  networkPopup, bluetoothPopup, notificationsPopup,
+                  clipboardPopup, weatherPopup, batteryPopup, systemPopup]
         onCleared: {
             bar.grabArmed = false;
             if (bar.openPanel !== "")
@@ -461,6 +524,11 @@ PanelWindow {
                 anchors.fill: parent
                 state: bar.state
                 media: bar.media
+                weather: bar.weather
+                stats: bar.stats
+                nightLight: bar.nightLight
+                onWeatherRequested: bar.togglePanel("weather")
+                onSystemRequested: bar.togglePanel("system")
                 onLauncherRequested: {
                     bar.openPanel = "";
                     bar.state.launcherOpen = true;
@@ -639,6 +707,121 @@ PanelWindow {
                 dismiss: bar.dismissNotification
                 clearAll: bar.clearNotifications
                 invoke: bar.invokeNotification
+            }
+        }
+    }
+
+    PopupWindow {
+        id: clipboardPopup
+        visible: bar.openPanel === "clipboard"
+        color: "transparent"
+        implicitWidth: clipboardPanel.implicitWidth
+        implicitHeight: clipboardPanel.implicitHeight
+
+        anchor {
+            item: panelAnchor
+            rect: Qt.rect(0, panelAnchor.height + 8, panelAnchor.width, 0)
+            edges: bar.popupEdges()
+            gravity: bar.popupGravity()
+        }
+
+        onClosed: if (bar.openPanel === "clipboard") bar.openPanel = ""
+
+        PanelSlot {
+            shown: clipboardPopup.visible
+
+            ClipboardPanel {
+                id: clipboardPanel
+                anchors.fill: parent
+                entries: bar.clipboardEntries
+                active: clipboardPopup.visible
+                copy: function (id) {
+                    bar.copyClipboard(id);
+                    bar.openPanel = "";
+                }
+                remove: bar.deleteClipboard
+                clearAll: bar.clearClipboard
+                refresh: bar.refreshClipboard
+            }
+        }
+    }
+
+    PopupWindow {
+        id: weatherPopup
+        visible: bar.openPanel === "weather"
+        color: "transparent"
+        implicitWidth: weatherPanel.implicitWidth
+        implicitHeight: weatherPanel.implicitHeight
+
+        anchor {
+            item: panelAnchor
+            rect: Qt.rect(0, panelAnchor.height + 8, panelAnchor.width, 0)
+            edges: bar.popupEdges()
+            gravity: bar.popupGravity()
+        }
+
+        onClosed: if (bar.openPanel === "weather") bar.openPanel = ""
+
+        PanelSlot {
+            shown: weatherPopup.visible
+
+            WeatherPanel {
+                id: weatherPanel
+                anchors.fill: parent
+                weather: bar.weather
+            }
+        }
+    }
+
+    PopupWindow {
+        id: batteryPopup
+        visible: bar.openPanel === "battery"
+        color: "transparent"
+        implicitWidth: batteryPanel.implicitWidth
+        implicitHeight: batteryPanel.implicitHeight
+
+        anchor {
+            item: panelAnchor
+            rect: Qt.rect(0, panelAnchor.height + 8, panelAnchor.width, 0)
+            edges: bar.popupEdges()
+            gravity: bar.popupGravity()
+        }
+
+        onClosed: if (bar.openPanel === "battery") bar.openPanel = ""
+
+        PanelSlot {
+            shown: batteryPopup.visible
+
+            BatteryPanel {
+                id: batteryPanel
+                anchors.fill: parent
+            }
+        }
+    }
+
+    PopupWindow {
+        id: systemPopup
+        visible: bar.openPanel === "system"
+        color: "transparent"
+        implicitWidth: systemPanel.implicitWidth
+        implicitHeight: systemPanel.implicitHeight
+
+        anchor {
+            item: panelAnchor
+            rect: Qt.rect(0, panelAnchor.height + 8, panelAnchor.width, 0)
+            edges: bar.popupEdges()
+            gravity: bar.popupGravity()
+        }
+
+        onClosed: if (bar.openPanel === "system") bar.openPanel = ""
+
+        PanelSlot {
+            shown: systemPopup.visible
+
+            SystemPanel {
+                id: systemPanel
+                anchors.fill: parent
+                stats: bar.stats
             }
         }
     }

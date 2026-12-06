@@ -63,6 +63,15 @@ Item {
             case "media":         return mediaModule;
             case "cava":          return cavaModule;
             case "idle":          return idleModule;
+            case "clipboard":     return clipboardModule;
+            case "emoji":         return emojiModule;
+            case "weather":       return weatherModule;
+            case "battery":       return batteryModule;
+            case "nightlight":    return nightLightModule;
+            case "cpu":           return cpuModule;
+            case "ram":           return ramModule;
+            case "storage":       return storageModule;
+            case "netstat":       return netstatModule;
             case "tray":          return trayModule;
             case "updates":       return updatesModule;
             case "volume":        return volumeModule;
@@ -163,6 +172,167 @@ Item {
 
         IdleWidget {
             state: root.state
+        }
+    }
+
+    Component {
+        id: clipboardModule
+
+        BarButton {
+            // fa-clipboard_list. The previous codepoint (f328) resolves to
+            // the OpenBSD logo in this Nerd Font build.
+            icon: "\ued7b"
+            iconSize: 13
+            horizontalPadding: 7
+            onClicked: root.bar.togglePanel("clipboard", root)
+        }
+    }
+
+    Component {
+        id: emojiModule
+
+        BarButton {
+            icon: "\uf118"
+            iconSize: 14
+            horizontalPadding: 7
+            onClicked: {
+                root.bar.openPanel = "";
+                root.state.emojiOpen = true;
+            }
+        }
+    }
+
+    Component {
+        id: weatherModule
+
+        BarButton {
+            readonly property var service: root.bar ? root.bar.weather : null
+
+            icon: service && service.current
+                  ? service.iconFor(service.current.kind, service.current.isDay)
+                  : "\uf0c2"
+            label: service ? service.tempText : "--"
+            iconSize: 13
+            labelSize: Theme.fontSm
+            contentSpacing: 5
+            horizontalPadding: 7
+            onClicked: root.bar.togglePanel("weather", root)
+        }
+    }
+
+    Component {
+        id: batteryModule
+
+        BatteryWidget {
+            onOpened: root.bar.togglePanel("battery", root)
+        }
+    }
+
+    Component {
+        id: nightLightModule
+
+        BarButton {
+            readonly property var night: root.bar ? root.bar.nightLight : null
+            readonly property bool enabled: night ? night.enabled : false
+
+            icon: "\uf186"
+            label: enabled ? "ON" : "OFF"
+            active: enabled
+            accent: Theme.warning
+            iconSize: 12
+            labelSize: Theme.fontSm
+            contentSpacing: 5
+            horizontalPadding: 7
+            onClicked: if (night) night.setEnabled(!enabled)
+        }
+    }
+
+    Component {
+        id: cpuModule
+
+        BarButton {
+            readonly property var stats: root.bar ? root.bar.stats : null
+            readonly property int percent: stats ? Math.round(stats.cpuPercent) : 0
+
+            icon: "\uf2db"
+            label: root.option("showLabel", true) ? percent + "%" : ""
+            active: percent >= 90
+            accent: Theme.error
+            iconSize: 12
+            labelSize: Theme.fontSm
+            contentSpacing: 4
+            horizontalPadding: 6
+            onClicked: root.bar.togglePanel("system", root)
+        }
+    }
+
+    Component {
+        id: ramModule
+
+        BarButton {
+            readonly property var stats: root.bar ? root.bar.stats : null
+            readonly property int percent: stats ? Math.round(stats.memPercent) : 0
+
+            // fa-memory. f538 has no glyph in the font and painted tofu.
+            icon: "\uefc5"
+            label: root.option("showLabel", true) ? percent + "%" : ""
+            active: percent >= 90
+            accent: Theme.error
+            iconSize: 12
+            labelSize: Theme.fontSm
+            contentSpacing: 4
+            horizontalPadding: 6
+            onClicked: root.bar.togglePanel("system", root)
+        }
+    }
+
+    Component {
+        id: storageModule
+
+        BarButton {
+            readonly property var stats: root.bar ? root.bar.stats : null
+            readonly property int percent: stats ? Math.round(stats.diskPercent) : 0
+
+            icon: "\uf0a0"
+            label: root.option("showLabel", true) ? percent + "%" : ""
+            active: percent >= 90
+            accent: Theme.error
+            iconSize: 12
+            labelSize: Theme.fontSm
+            contentSpacing: 4
+            horizontalPadding: 6
+            onClicked: root.bar.togglePanel("system", root)
+        }
+    }
+
+    Component {
+        id: netstatModule
+
+        BarButton {
+            readonly property var stats: root.bar ? root.bar.stats : null
+
+            function shortRate(value) {
+                var number = Number(value);
+                if (!isFinite(number) || number < 1)
+                    return "0";
+                if (number < 1024)
+                    return number.toFixed(0) + "B";
+                if (number < 1024 * 1024)
+                    return (number / 1024).toFixed(0) + "K";
+                if (number < 1024 * 1024 * 1024)
+                    return (number / (1024 * 1024)).toFixed(1) + "M";
+                return (number / (1024 * 1024 * 1024)).toFixed(1) + "G";
+            }
+
+            icon: "\uf0ec"
+            label: root.option("showLabel", true) && stats
+                   ? "\uf063 " + shortRate(stats.rxRate) + "  \uf062 " + shortRate(stats.txRate)
+                   : ""
+            iconSize: 11
+            labelSize: Theme.fontXs
+            contentSpacing: 4
+            horizontalPadding: 6
+            onClicked: root.bar.togglePanel("system", root)
         }
     }
 

@@ -10,12 +10,75 @@ ShellRoot {
     SettingsStore { id: settingsStore }
     MediaController { id: mediaController }
     HyprlandBridge { id: hyprlandBridge }
+    SystemStats { id: systemStats }
+    WeatherService {
+        id: weatherService
+        settings: settingsStore
+    }
+    NightLight {
+        // Not `nightLight`: Bar declares a property of that name, so passing
+        // `nightLight: nightLight` on the delegate would bind it to itself and
+        // leave the bar's modules with null.
+        id: nightLightService
+        settings: settingsStore
+    }
 
     // Notification store: plain snapshots keep inbox rows readable after the
     // notification server drops the original object. Released rows stay in
     // history but lose their action buttons, which could no longer fire.
     property var notifications: []
     property var toasts: []
+
+    // Clipboard history --------------------------------------------------
+    // cliphist keeps the data; the shell only asks for a fresh list when the
+    // panel opens or after a copy/delete.
+    property var clipboardEntries: []
+
+    function parseClipboard(text) {
+        var rows = [];
+        var lines = String(text).split("\n");
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i];
+            if (line === "")
+                continue;
+            var tab = line.indexOf("\t");
+            var id = tab < 0 ? line : line.substring(0, tab);
+            var preview = tab < 0 ? "" : line.substring(tab + 1);
+            var image = preview.indexOf("[[ binary data") === 0;
+            if (image) {
+                preview = preview.replace(/^\[\[ binary data /, "")
+                                 .replace(/\]\]$/, "");
+                preview = "Image · " + preview;
+            }
+            rows.push({
+                "id": id,
+                "preview": preview === "" ? "(empty)" : preview,
+                "image": image
+            });
+        }
+        return rows;
+    }
+
+    function refreshClipboard() {
+        clipLister.running = true;
+    }
+
+    function copyClipboard(id) {
+        clipAction.command = ["sh", "-c",
+            "cliphist decode \"$1\" | wl-copy", "sh", String(id)];
+        clipAction.running = true;
+    }
+
+    function deleteClipboard(id) {
+        clipAction.command = ["cliphist", "delete", String(id)];
+        clipAction.running = true;
+    }
+
+    function clearClipboard() {
+        clipAction.command = ["cliphist", "wipe"];
+        clipAction.running = true;
+        root.clipboardEntries = [];
+    }
 
     function snapshot(notification) {
         var actionList = [];
@@ -68,6 +131,103 @@ ShellRoot {
             copy.actions = actionList;
             return copy;
         });
+    }
+
+    // Notification history -------------------------------------------------
+    // The inbox is written to Quickshell's data directory so it survives a
+    // shell restart. Restored rows have no live server object, so their action
+    // buttons are dropped just like notifications released in this session.
+    property bool historyReady: false
+    property string pendingHistory: ""
+    readonly property string historyPath: Quickshell.dataDir + "/notifications.json"
+
+    // Wait for settings.json so a saved "history off" is respected before the
+    // old inbox is put back.
+    function tryRestoreNotifications() {
+        if (!settingsStore.loaded || root.historyReady || root.pendingHistory === "")
+            return;
+        root.restoreNotifications(root.pendingHistory);
+    }
+
+    Connections {
+        target: settingsStore
+        function onLoadedChanged() { root.tryRestoreNotifications(); }
+    }
+
+    function restoreNotifications(raw) {
+        if (!settingsStore.notificationHistory) {
+            root.historyReady = true;
+            return;
+        }
+        var data = null;
+        try {
+            data = JSON.parse(String(raw));
+        } catch (error) {
+            data = null;
+        }
+        if (!Array.isArray(data)) {
+            root.historyReady = true;
+            return;
+        }
+        var restored = [];
+        for (var i = 0; i < data.length && restored.length < 40; i++) {
+            var item = data[i];
+            if (!item || typeof item !== "object")
+                continue;
+            restored.push({
+                // Prefix the id so a restored row can never collide with a
+                // live notification that happens to reuse the same number.
+                "id": "hist-" + String(item.id !== undefined ? item.id : i),
+                "appName": typeof item.appName === "string" ? item.appName : "",
+                "appIcon": typeof item.appIcon === "string" ? item.appIcon : "",
+                "desktopEntry": typeof item.desktopEntry === "string" ? item.desktopEntry : "",
+                "summary": typeof item.summary === "string" ? item.summary : "",
+                "body": typeof item.body === "string" ? item.body : "",
+                "image": typeof item.image === "string" ? item.image : "",
+                "urgency": item.urgency,
+                "time": typeof item.time === "number" ? item.time : Date.now(),
+                "actions": [],
+                "released": true
+            });
+        }
+        root.notifications = restored;
+        root.historyReady = true;
+    }
+
+    function persistNotifications() {
+        if (!root.historyReady || !settingsStore.notificationHistory)
+            return;
+        historyWriter.path = root.historyPath;
+        historyWriter.setText(JSON.stringify(root.notifications));
+    }
+
+    onNotificationsChanged: if (root.historyReady) historyTimer.restart()
+
+    Timer {
+        id: historyTimer
+        interval: 600
+        onTriggered: root.persistNotifications()
+    }
+
+    FileView {
+        id: historyView
+        path: root.historyPath
+        blockLoading: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            root.pendingHistory = text();
+            root.tryRestoreNotifications();
+        }
+        onLoadFailed: root.historyReady = true
+    }
+
+    FileView {
+        id: historyWriter
+        path: root.historyPath
+        atomicWrites: true
+        watchChanges: false
+        printErrors: false
     }
 
     function storeNotification(snap) {
@@ -274,11 +434,19 @@ ShellRoot {
             media: mediaController
             bridge: hyprlandBridge
             notifications: root.notifications
+            weather: weatherService
+            stats: systemStats
+            nightLight: nightLightService
+            clipboardEntries: root.clipboardEntries
             dismissNotification: function (id) { root.dismissNotification(id); }
             clearNotifications: function () { root.clearNotifications(); }
             invokeNotification: function (id, actionId) {
                 root.invokeNotification(id, actionId);
             }
+            refreshClipboard: function () { root.refreshClipboard(); }
+            copyClipboard: function (id) { root.copyClipboard(id); }
+            deleteClipboard: function (id) { root.deleteClipboard(id); }
+            clearClipboard: function () { root.clearClipboard(); }
         }
     }
 
@@ -301,6 +469,11 @@ ShellRoot {
         settings: settingsStore
     }
 
+    EmojiPanel {
+        state: shellState
+        settings: settingsStore
+    }
+
     PowerMenu {
         state: shellState
         settings: settingsStore
@@ -319,6 +492,35 @@ ShellRoot {
     ScreenshotMenu {
         state: shellState
         settings: settingsStore
+    }
+
+    // Clipboard processes ------------------------------------------------
+    Process {
+        id: clipLister
+        command: ["cliphist", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: root.clipboardEntries = root.parseClipboard(text)
+        }
+    }
+
+    Process {
+        id: clipAction
+        onExited: root.refreshClipboard()
+    }
+
+    Component.onCompleted: {
+        Quickshell.execDetached(["mkdir", "-p", Quickshell.dataDir]);
+        // Watchers are guarded with the [w] trick so pgrep cannot match this
+        // very shell command line. Starting them from the autostart config as
+        // well keeps history recording when a different panel shell is used;
+        // this guard makes sure only one pair is ever running.
+        Quickshell.execDetached(["sh", "-c",
+            "command -v cliphist >/dev/null 2>&1 || exit 0; "
+            + "command -v wl-paste >/dev/null 2>&1 || exit 0; "
+            + "pgrep -xf 'wl-paste --type text --watch cliphist store' >/dev/null "
+            + "|| (wl-paste --type text --watch cliphist store >/dev/null 2>&1 &); "
+            + "pgrep -xf 'wl-paste --type image --watch cliphist store' >/dev/null "
+            + "|| (wl-paste --type image --watch cliphist store >/dev/null 2>&1 &)"]);
     }
 
     // IPC -----------------------------------------------------------------
@@ -395,6 +597,39 @@ ShellRoot {
         function panelNotifications() {
             shellState.panelRequested("notifications");
         }
+
+        function panelClipboard() {
+            shellState.panelRequested("clipboard");
+        }
+
+        function panelWeather() {
+            shellState.panelRequested("weather");
+        }
+
+        function panelBattery() {
+            shellState.panelRequested("battery");
+        }
+
+        function panelSystem() {
+            shellState.panelRequested("system");
+        }
+
+        function emoji() {
+            shellState.emojiOpen = !shellState.emojiOpen;
+        }
+
+        function nightlight() {
+            nightLightService.setEnabled(!nightLightService.enabled);
+        }
+
+        function clipboardRefresh() {
+            root.refreshClipboard();
+        }
+
+        function weatherRefresh() {
+            weatherService.refresh();
+        }
+
         function panelClose() {
             shellState.panelRequested("");
         }

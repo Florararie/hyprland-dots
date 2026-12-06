@@ -19,6 +19,7 @@ QtObject {
     property bool settingsOpen: false
     property bool wallpaperOpen: false
     property bool screenshotOpen: false
+    property bool emojiOpen: false
 
     // Scripting hook: `quickshell ipc call shell panel <name>`.
     signal panelRequested(string name)

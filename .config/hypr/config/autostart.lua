@@ -4,6 +4,14 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("kill kded6")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle -c ~/.config/hypr/hypridle.conf")
+
+    -- Clipboard history for the quickshell clipboard panel. Guarded so a
+    -- manual quickshell start does not create a second pair of watchers.
+    hl.exec_cmd("sh -c 'command -v cliphist >/dev/null 2>&1 || exit 0; "
+        .. "pgrep -xf \"wl-paste --type text --watch cliphist store\" >/dev/null "
+        .. "|| (wl-paste --type text --watch cliphist store >/dev/null 2>&1 &); "
+        .. "pgrep -xf \"wl-paste --type image --watch cliphist store\" >/dev/null "
+        .. "|| (wl-paste --type image --watch cliphist store >/dev/null 2>&1 &)'")
     
     -- Choose only one
     hl.exec_cmd("quickshell")

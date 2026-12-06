@@ -23,6 +23,10 @@ There is no display manager in this setup. From a TTY, log in and run `Hyprland`
 By default uses a custom Quickshell configuration. But ships Wayle and my config with it as a fallback
 If you want to use something else though, go ahead. I aint your mother :p
 
+Bar modules are added from Settings → Bar layout. Alongside the original modules the shell ships clipboard history (cliphist), an emoji picker with search, weather (Open-Meteo needs no API key; WeatherAPI.com and OpenWeatherMap use a key), battery plus power profiles, a night light toggle (hyprsunset) and CPU, memory, disk and network monitors. Each one is optional, so the bar stays as it is until you add them.
+
+Behaviour toggles live in Settings → Behaviour: launcher calculator and usage ranking, idle inhibition during playback, notification history, night light temperature, and the weather provider, city, key, units and refresh rate. Clipboard history is recorded by `wl-paste --watch cliphist store`, started automatically with the session.
+
 ## Monitor Configuration
 This setup is configured for two monitors named `DP-2` (primary) and `HDMI-A-1` (secondary).
 If your monitor names differ you will need to update them in the following files:
