@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-#   screenshot.sh full [delay]     focused output
-#   screenshot.sh window [delay]   active window
-#   screenshot.sh select [delay]   click a window
-#   screenshot.sh region [delay] [color]
+#   screenshot.sh <mode> [delay] [color] [format] [quality] [outfile]
 #
-# color is a bare rrggbb accent used by notifications, passed by the shell so
-# the script does not duplicate the palette.
+# mode is full, window, select or region. color is a bare rrggbb accent used
+# by notifications, passed by the shell so the script does not duplicate the
+# palette. format is png (default) or jpeg; quality is the 1-100 JPEG quality
+# and is ignored for PNG. outfile overrides the generated path so IPC callers
+# can report where the capture went.
 
 set -u
 
@@ -14,6 +14,9 @@ SAVEDIR=${SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}
 mode=${1:-full}
 delay=${2:-0}
 color=${3:-d699b6}
+format=${4:-png}
+quality=${5:-}
+outfile=${6:-}
 [[ $color =~ ^[0-9a-fA-F]{6}$ ]] || color=d699b6
 
 notify() {
@@ -35,8 +38,36 @@ fail() {
     exit 1
 }
 
+case "$format" in
+    jpg|JPG|jpeg|JPEG) format=jpeg ;;
+    png|PNG) format=png ;;
+    *) fail "Screenshot failed: unsupported format '$format'" ;;
+esac
+
+if [ "$format" = jpeg ]; then
+    case "$quality" in
+        ''|*[!0-9]*) quality=80 ;;
+        *) quality=$((10#$quality)) ;;
+    esac
+    [ "$quality" -ge 1 ] || quality=1
+    [ "$quality" -le 100 ] || quality=100
+else
+    quality=
+fi
+
 command -v grim >/dev/null 2>&1 || fail "Screenshot failed: grim is missing"
 mkdir -p "$SAVEDIR" || fail "Screenshot failed: cannot create $SAVEDIR"
+
+if [ -n "$outfile" ]; then
+    ext=png
+    [ "$format" = jpeg ] && ext=jpg
+    case "$outfile" in
+        *."$ext") ;;
+        *) outfile="${outfile%.*}.$ext" ;;
+    esac
+    mkdir -p "$(dirname "$outfile")" \
+        || fail "Screenshot failed: cannot create ${outfile%/*}"
+fi
 
 # Detach from any inherited streams before doing real work.
 exec </dev/null >/dev/null 2>&1
@@ -51,7 +82,14 @@ if [ "$delay" -gt 0 ]; then
     done
 fi
 
-outfile="$SAVEDIR/screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
+if [ -z "$outfile" ]; then
+    ext=png
+    [ "$format" = jpeg ] && ext=jpg
+    outfile="$SAVEDIR/screenshot_$(date +%Y-%m-%d_%H-%M-%S).$ext"
+fi
+
+grim_args=(-t "$format")
+[ "$format" = jpeg ] && grim_args+=(-q "$quality")
 
 focused_monitor() {
     hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .name'
@@ -79,26 +117,26 @@ case "$mode" in
     full)
         monitor="$(focused_monitor)"
         [ -n "$monitor" ] || fail "Screenshot failed: no focused monitor"
-        grim -o "$monitor" "$outfile" || fail "Screenshot failed"
+        grim "${grim_args[@]}" -o "$monitor" "$outfile" || fail "Screenshot failed"
         ;;
     window)
         geometry="$(active_geometry)"
         [ -n "$geometry" ] || fail "Screenshot failed: no active window"
-        grim -g "$geometry" "$outfile" || fail "Screenshot failed"
+        grim "${grim_args[@]}" -g "$geometry" "$outfile" || fail "Screenshot failed"
         ;;
     select)
         geometry="$(selected_window_geometry)"
         # Empty geometry means the selection was cancelled, not an error.
         [ -n "$geometry" ] || exit 0
-        grim -g "$geometry" "$outfile" || fail "Screenshot failed"
+        grim "${grim_args[@]}" -g "$geometry" "$outfile" || fail "Screenshot failed"
         ;;
     region)
         geometry="$(slurp)"
         [ -n "$geometry" ] || exit 0
-        grim -g "$geometry" "$outfile" || fail "Screenshot failed"
+        grim "${grim_args[@]}" -g "$geometry" "$outfile" || fail "Screenshot failed"
         ;;
     *)
-        echo "usage: screenshot.sh full|window|select|region [delay]" >&2
+        echo "usage: screenshot.sh full|window|select|region [delay] [color] [png|jpeg] [quality] [outfile]" >&2
         exit 2
         ;;
 esac

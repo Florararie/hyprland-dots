@@ -34,6 +34,31 @@ Keys use Material 3 naming. Matugen's snake_case names are accepted too
 `fgMuted`, `pink`, ...) are still read so old palettes keep working. Missing
 keys fall back to the built-in Flory value, so a partial theme is valid.
 
+## Light and dark pairs
+
+A theme can carry both palettes. **Settings → Colors → Mode** chooses which
+one is applied; the picker marks a paired theme as `light + dark`.
+
+```json
+{
+  "name": "Pair Test",
+  "variant": "dark",
+  "palettes": {
+    "dark":  { "background": "#10131c", "primary": "#8fb8ff", "...": "..." },
+    "light": { "background": "#f7f6fb", "primary": "#3b5bdb", "...": "..." }
+  }
+}
+```
+
+The older single-palette form (`colors`) still works and is shown in both
+modes. **Save current palette** writes the colours on screen into the active
+mode and keeps the other mode's palette, so a pair is built by saving in dark,
+switching to light, adjusting, and saving again under the same name. The file
+also keeps a copy of the active palette under `colors` for older readers.
+
+Built-in Flory has a light counterpart, so the Mode switch also works with no
+theme selected.
+
 Only the keys the shell actually draws with are listed above. A palette can be
 written by hand, or captured with **Save current palette** in the settings
 window, which writes the colours currently on screen to this folder.
@@ -49,5 +74,6 @@ matugen image ~/.config/hypr/images/wallpapers/foo.jpg \
 
 Raw Matugen dumps have no `name`, so the file name is used. The settings window
 also runs Matugen itself (**Settings → Colors → Matugen**), writing the result
-to `themes/matugen.json` and selecting it. Success and warning accents are not
-part of the Material palette; they are derived from the primary hue.
+to `themes/matugen.json` and selecting it. It runs once per mode, so the saved
+theme contains both a `dark` and a `light` palette. Success and warning accents
+are not part of the Material palette; they are derived from the primary hue.

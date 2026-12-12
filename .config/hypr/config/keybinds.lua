@@ -4,12 +4,17 @@ local terminal = "kitty"
 local fileManager = "pcmanfm-qt"
 local taskmanager = "tux-manager"
 
-local function panel(quickshellAction, fallback)
-    local cmd = "if pgrep -x quickshell >/dev/null; then quickshell ipc call shell " .. quickshellAction
+local function ipc(target, action, fallback)
+    local cmd = "if pgrep -x quickshell >/dev/null; then quickshell ipc call "
+                .. target .. " " .. action
     if fallback and fallback ~= "" then
         cmd = cmd .. "; else " .. fallback
     end
     return cmd .. "; fi"
+end
+
+local function panel(quickshellAction, fallback)
+    return ipc("shell", quickshellAction, fallback)
 end
 
 local powermenu = panel("power", "~/.config/hypr/scripts/powermenu.sh")
@@ -17,7 +22,7 @@ local screenshot = panel("screenshot", "sh ~/.config/hypr/scripts/screenshot.sh"
 local launcher = panel("launcher", "rofi -show drun -theme ~/.config/hypr/rofi/main.rasi")
 local settings = panel("settingsPanel", "wayle panel settings")
 local wallpaper = panel("wallpaper", "~/.config/hypr/scripts/wallpaper.sh")
-local emoji = panel("emoji")
+local emoji = ipc("emoji", "toggle")
 
 -- https://wiki.hypr.land/configuring/core/config-options/#input
 hl.config({

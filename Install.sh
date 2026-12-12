@@ -101,20 +101,23 @@ pacman_packages=(
 
     # Audio
     pipewire
-    pipewire-pulse
-    pipewire-alsa
-    wireplumber
     alsa-utils
+    wireplumber
     alsa-ucm-conf
+    pipewire-alsa
+    pipewire-pulse
 
     # Network and Bluetooth panels
     bluez
     bluez-utils
+    python-dbus
     networkmanager
     wpa_supplicant
+    python-gobject
 
     # Screenshots and clipboard
     grim
+    wtype
     slurp
     cliphist
     wl-clipboard
@@ -122,6 +125,8 @@ pacman_packages=(
     # Scripts and keybinds
     jq
     curl
+    python
+    iso-codes
     playerctl
     libnotify
     brightnessctl
@@ -164,6 +169,7 @@ aur_packages=(
     wayle-bin                        # fallback bar/panel
     qt6ct-kde                        # Qt6 theme settings
     pwvucontrol
+    python-holidays
     bibata-cursor-theme
     catppuccin-gtk-theme-mocha
 )
