@@ -177,14 +177,72 @@ Item {
         return copy;
     }
 
-    // The terminal setting can carry arguments ("kitty --class foo"), so it
-    // is split into argv rather than passed as a single element. An empty
-    // setting falls back to the shipped default instead of launching nothing.
+    // Split a command line into argv without invoking a shell. Single and
+    // double quotes group words, backslashes escape the next character outside
+    // single quotes, and an empty quoted argument is kept. An empty setting
+    // falls back to the shipped default instead of launching nothing.
+    function splitCommand(value) {
+        var args = [];
+        var current = "";
+        var quote = "";
+        var escaped = false;
+        var hasToken = false;
+
+        for (var i = 0; i < value.length; i++) {
+            var ch = value.charAt(i);
+            if (quote === "'") {
+                if (ch === "'")
+                    quote = "";
+                else
+                    current += ch;
+                continue;
+            }
+            if (escaped) {
+                current += ch;
+                escaped = false;
+                continue;
+            }
+            if (ch === "\\") {
+                escaped = true;
+                hasToken = true;
+                continue;
+            }
+            if (quote === "\"") {
+                if (ch === "\"")
+                    quote = "";
+                else
+                    current += ch;
+                continue;
+            }
+            if (ch === "'" || ch === "\"") {
+                quote = ch;
+                hasToken = true;
+                continue;
+            }
+            if (/\s/.test(ch)) {
+                if (hasToken) {
+                    args.push(current);
+                    current = "";
+                    hasToken = false;
+                }
+                continue;
+            }
+            current += ch;
+            hasToken = true;
+        }
+
+        if (escaped)
+            current += "\\";
+        if (hasToken)
+            args.push(current);
+        return args;
+    }
+
     function terminalCommand() {
         var value = typeof root.terminal === "string" ? root.terminal.trim() : "";
         if (value === "")
             value = root.defaultValues.terminal;
-        return value.split(/\s+/);
+        return root.splitCommand(value);
     }
 
     // Layout helpers -----------------------------------------------------

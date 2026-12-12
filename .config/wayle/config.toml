@@ -107,7 +107,7 @@ units = "imperial"
 
 [[modules.custom]]
 id = "arch-updates"
-command = "~/.config/hypr/scripts/checkUpdates.sh -arch"
+command = "~/.config/quickshell/scripts/checkUpdates.sh -arch"
 mode = "poll"
 interval-ms = 1440000
 restart-policy = "never"
@@ -124,12 +124,12 @@ label-max-length = 12
 button-bg-color = "bg-surface-elevated"
 border-show = false
 border-color = "auto"
-left-click = "alacritty -e ~/.config/hypr/scripts/runUpdates.sh -arch"
-right-click = "~/.config/hypr/scripts/checkUpdates.sh -arch"
+left-click = "kitty -e ~/.config/quickshell/scripts/runUpdates.sh -arch"
+right-click = "~/.config/quickshell/scripts/checkUpdates.sh -arch"
 middle-click = ""
 scroll-up = ""
 scroll-down = ""
-on-action = "~/.config/hypr/scripts/checkUpdates.sh -arch"
+on-action = "~/.config/quickshell/scripts/checkUpdates.sh -arch"
 
 [osd]
 position = "top-right"

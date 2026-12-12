@@ -138,8 +138,9 @@ Item {
         root.seeking = false;
         if (!player || !canSeek)
             return;
-        player.position = Math.max(0, Math.min(length, value));
-        root.position = value;
+        var target = Math.max(0, Math.min(length, value));
+        player.position = target;
+        root.position = target;
         root.lastTick = Date.now();
     }
 

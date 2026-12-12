@@ -54,9 +54,16 @@ ShellRoot {
         settings: settingsStore
     }
 
+    // Shared scanner leases: the reconnect ladder and the Network panel can
+    // both scan without one switching the radio off under the other.
+    WifiScanner { id: wifiScanner }
+
     // IWD does not scan periodically here, so wake this shell's Wi-Fi back up
     // without the Network panel having to be opened.
-    NetworkAutoConnect { id: networkAutoConnect }
+    NetworkAutoConnect {
+        id: networkAutoConnect
+        scanner: wifiScanner
+    }
 
     // Secrets migration --------------------------------------------------
     // Older settings.json files kept weatherApiKey in plain sight. Move it
@@ -205,6 +212,7 @@ ShellRoot {
             stats: systemStats
             nightLight: nightLightService
             clipboard: clipboardService
+            wifiScanner: wifiScanner
         }
     }
 

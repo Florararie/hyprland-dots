@@ -18,10 +18,10 @@ local function panel(quickshellAction, fallback)
 end
 
 local powermenu = panel("power", "~/.config/hypr/scripts/powermenu.sh")
-local screenshot = panel("screenshot", "sh ~/.config/hypr/scripts/screenshot.sh")
+local screenshot = panel("screenshot", "~/.config/hypr/scripts/screenshot-rofi.sh")
 local launcher = panel("launcher", "rofi -show drun -theme ~/.config/hypr/rofi/main.rasi")
 local settings = panel("settingsPanel", "wayle panel settings")
-local wallpaper = panel("wallpaper", "~/.config/hypr/scripts/wallpaper.sh")
+local wallpaper = panel("wallpaper", "~/.config/hypr/scripts/wallpaper-rofi.sh")
 local emoji = ipc("emoji", "toggle")
 
 -- https://wiki.hypr.land/configuring/core/config-options/#input

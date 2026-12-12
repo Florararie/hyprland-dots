@@ -20,6 +20,11 @@ Item {
     // Whether this session has actually put a tint on screen. Turning night
     // light off with nothing applied should not wake hyprsunset.
     property bool tinted: false
+    // State last confirmed by a successful command, and the one currently in
+    // flight. Requests made while `applying` are not dropped: the exit handler
+    // reconciles against the newest desired state.
+    property string appliedTarget: "identity"
+    property string runningTarget: "identity"
 
     function setEnabled(value) {
         if (!root.settings)
@@ -29,20 +34,40 @@ Item {
         root.apply();
     }
 
-    function apply() {
-        if (!root.enabled && !root.tinted)
-            return;
-        root.retries = 0;
-        root.run();
+    function target() {
+        return root.enabled ? "temperature:" + root.temperature : "identity";
     }
 
-    function run() {
+    function apply() {
+        if (!root.settings)
+            return;
+        root.retries = 0;
+        root.reconcile();
+    }
+
+    // Bring the screen to the current setting. Called on every change and after
+    // each command exits, so only the newest state survives a burst of edits.
+    function reconcile() {
         if (!root.settings || root.applying)
             return;
+        const wanted = root.target();
+        if (wanted === root.appliedTarget)
+            return;
+        // Turning off with nothing applied must not wake the daemon.
+        if (!root.enabled && !root.tinted) {
+            root.appliedTarget = "identity";
+            return;
+        }
+        root.run(wanted);
+    }
+
+    function run(wanted) {
         root.applying = true;
-        nightCtl.command = root.enabled
-                ? ["hyprctl", "hyprsunset", "temperature", String(root.temperature)]
-                : ["hyprctl", "hyprsunset", "identity"];
+        root.runningTarget = wanted;
+        nightCtl.command = wanted === "identity"
+                ? ["hyprctl", "hyprsunset", "identity"]
+                : ["hyprctl", "hyprsunset", "temperature",
+                   wanted.substring("temperature:".length)];
         nightCtl.running = true;
     }
 
@@ -53,7 +78,10 @@ Item {
             root.applying = false;
             if (exitCode === 0) {
                 root.status = "";
-                root.tinted = root.enabled;
+                root.appliedTarget = root.runningTarget;
+                root.tinted = root.runningTarget !== "identity";
+                root.retries = 0;
+                root.reconcile();
                 return;
             }
             // No daemon yet: start it once, then repeat the same command.
@@ -66,13 +94,25 @@ Item {
                 return;
             }
             root.status = "hyprsunset is not available";
+            // A newer request may have arrived while this one failed.
+            if (root.target() !== root.runningTarget) {
+                root.retries = 0;
+                root.reconcile();
+            }
         }
     }
 
     Timer {
         id: retryTimer
         interval: 700
-        onTriggered: root.run()
+        onTriggered: {
+            if (root.target() === root.runningTarget) {
+                root.run(root.runningTarget);
+            } else {
+                root.retries = 0;
+                root.reconcile();
+            }
+        }
     }
 
     // Pick up edits made in settings, and apply the saved state on load.

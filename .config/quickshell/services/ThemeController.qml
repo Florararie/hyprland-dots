@@ -436,7 +436,7 @@ Item {
         if (store.matugenRunning || wallpaper === "")
             return;
         store.matugenScheme = scheme && scheme !== "" ? scheme
-                                                      : store.store.defaultValues.matugenScheme;
+                                                      : store.defaultValues.matugenScheme;
         store.matugenRunning = true;
         store.matugenDarkPalette = null;
         store.matugenPhase = "dark";

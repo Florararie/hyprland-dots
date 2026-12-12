@@ -69,13 +69,60 @@ case "${1:-list}" in
             *) fit=cover ;;
         esac
 
-        hyprctl hyprpaper wallpaper "$mon, $path, $fit" >/dev/null 2>&1
+        # Do not persist a wallpaper the compositor rejected. The exit status
+        # catches a missing daemon or a bad path; listactive confirms the
+        # monitor is actually showing the requested image.
+        if ! hyprctl hyprpaper wallpaper "$mon, $path, $fit" >/dev/null 2>&1; then
+            exit 1
+        fi
+        wanted=$(readlink -f -- "$path" 2>/dev/null || printf '%s' "$path")
+        applied=""
+        for _ in 1 2 3; do
+            applied=$(hyprctl hyprpaper listactive 2>/dev/null \
+                      | awk -F': ' -v m="$mon" '$1 == m { print $2; exit }')
+            [ "$applied" = "$path" ] && break
+            [ -n "$applied" ] \
+                && [ "$(readlink -f -- "$applied" 2>/dev/null)" = "$wanted" ] \
+                && break
+            sleep 0.1
+        done
+        if [ "$applied" != "$path" ] \
+                && [ "$(readlink -f -- "$applied" 2>/dev/null)" != "$wanted" ]; then
+            exit 1
+        fi
 
         if [ ! -f "$CONF" ]; then
             printf 'splash = false\nipc = true\n' > "$CONF"
         fi
 
-        sed -i "/wallpaper {/,/}/ { /monitor = $mon/ { d; }; /wallpaper {/ { :a; N; /}/! ba; /monitor = $mon/d; } }" "$CONF"
+        # Drop the previous block for this monitor. An awk comparison keeps a
+        # monitor name literal; interpolating it into sed would treat dots and
+        # brackets as regex syntax.
+        tmp=$(mktemp) || exit 1
+        if ! awk -v mon="$mon" '
+            /^wallpaper[[:space:]]*\{/ {
+                in_block = 1; drop = 0; block = $0 ORS; next
+            }
+            in_block {
+                block = block $0 ORS
+                if ($0 ~ /^[[:space:]]*monitor[[:space:]]*=/) {
+                    value = $0
+                    sub(/^[^=]*=[[:space:]]*/, "", value)
+                    sub(/[[:space:]]+$/, "", value)
+                    if (value == mon) drop = 1
+                }
+                if ($0 ~ /^\}/) {
+                    if (!drop) printf "%s", block
+                    in_block = 0
+                }
+                next
+            }
+            { print }
+        ' "$CONF" > "$tmp"; then
+            rm -f "$tmp"
+            exit 1
+        fi
+        mv "$tmp" "$CONF" || { rm -f "$tmp"; exit 1; }
         sed -i '/^$/N; /^\n$/D' "$CONF"
         sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$CONF"
         {

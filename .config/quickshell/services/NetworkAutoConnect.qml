@@ -23,6 +23,9 @@ Item {
     readonly property var delays: [2000, 8000, 20000, 45000, 90000]
 
     property int attempt: 0
+    // Scanner owner service. Each ladder step takes a short lease; cancelling
+    // gives it back so a panel lease can keep the scan running.
+    property var scanner: null
 
     readonly property var wifiDevice: {
         var devices = Networking.devices.values;
@@ -72,18 +75,6 @@ Item {
         onTriggered: root.requestScan()
     }
 
-    // One scan is enough to wake IWD; leaving the scanner on would keep the
-    // radio busy for no benefit.
-    Timer {
-        id: scanTimeout
-        interval: 5000
-        repeat: false
-        onTriggered: {
-            if (root.wifiDevice)
-                root.wifiDevice.scannerEnabled = false;
-        }
-    }
-
     function schedule() {
         if (attempt >= delays.length)
             return;
@@ -97,15 +88,19 @@ Item {
             return;
         }
         attempt += 1;
-        if (wifiDevice) {
-            wifiDevice.scannerEnabled = true;
-            scanTimeout.restart();
-        }
+        // One scan is enough to wake IWD; the lease expires on its own and
+        // leaves the radio on for any other owner.
+        if (root.scanner)
+            root.scanner.acquire("autoconnect", 5000);
         root.schedule();
     }
 
     function cancel() {
         attempt = 0;
         retryTimer.stop();
+        if (root.scanner)
+            root.scanner.release("autoconnect");
     }
+
+    Component.onDestruction: if (root.scanner) root.scanner.release("autoconnect")
 }

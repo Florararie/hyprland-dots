@@ -38,27 +38,77 @@ Item {
     // PwAudioSpectrum so the module also works with stock Quickshell.
     property var levels: []
     property bool spectrumEnabled: true
+    // Retries are bounded and spaced out: a crashing or unavailable cava must
+    // not respawn forever. A run that stays up long enough clears the count, so
+    // a later audio-server restart still gets a fresh retry budget.
+    readonly property int maxRestarts: 4
+    readonly property int restartBaseDelay: 1500
+    property int restartAttempt: 0
+    property bool cavaAvailable: false
+
+    // A missing binary makes Process fail without emitting onExited, so ask a
+    // shell once whether cava is on PATH before starting it.
+    Process {
+        id: cavaProbe
+        command: ["sh", "-c", "command -v cava >/dev/null 2>&1"]
+        running: true
+        onExited: function (exitCode) {
+            root.cavaAvailable = exitCode === 0;
+            if (!root.cavaAvailable)
+                root.spectrumEnabled = false;
+        }
+    }
 
     Process {
         id: spectrumProcess
-        running: root.running && root.spectrumEnabled
+        running: root.running && root.spectrumEnabled && root.cavaAvailable
         command: ["cava", "-p", Quickshell.shellPath("cava.conf")]
         stdout: SplitParser {
             onRead: function(line) { root.consume(line) }
         }
-        // cava exits if the audio server restarts; bring it back once.
-        onExited: {
-            if (root.running) {
+        onExited: function (exitCode) {
+            if (!root.running)
+                return;
+            if (exitCode === 126 || exitCode === 127) {
                 root.spectrumEnabled = false;
-                restartTimer.start();
+                return;
             }
+            if (root.restartAttempt >= root.maxRestarts) {
+                root.spectrumEnabled = false;
+                return;
+            }
+            root.restartAttempt += 1;
+            root.spectrumEnabled = false;
+            restartTimer.interval = Math.min(15000, root.restartBaseDelay
+                                             * Math.pow(2, root.restartAttempt - 1));
+            restartTimer.restart();
         }
     }
 
     Timer {
         id: restartTimer
-        interval: 1500
-        onTriggered: root.spectrumEnabled = true
+        onTriggered: {
+            if (root.running)
+                root.spectrumEnabled = true;
+        }
+    }
+
+    // Reaching 15 seconds of output means cava is working, not crash-looping.
+    Timer {
+        id: stableTimer
+        interval: 15000
+        running: spectrumProcess.running
+        onTriggered: root.restartAttempt = 0
+    }
+
+    // Hiding the bar stops cava; showing it starts a new retry budget.
+    onRunningChanged: {
+        if (!root.running) {
+            restartTimer.stop();
+            return;
+        }
+        root.restartAttempt = 0;
+        root.spectrumEnabled = true;
     }
 
     function consume(line) {

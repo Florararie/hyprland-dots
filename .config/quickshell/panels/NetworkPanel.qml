@@ -14,6 +14,9 @@ Item {
     implicitHeight: Math.min(content.implicitHeight + Theme.panelPadding * 2, 620)
 
     property bool active: false
+    // Shared scanner leases. The panel holds one while open and refreshes it
+    // for each manual scan; the reconnect ladder owns a separate lease.
+    property var scanner: null
     property string passwordTarget: ""
     property string notice: ""
     property bool noticeIsError: false
@@ -175,12 +178,12 @@ Item {
 
     onActiveChanged: {
         if (active) {
-            if (wifiDevice) {
-                wifiDevice.scannerEnabled = true;
-                scanTimer.restart();
-            }
+            if (root.scanner)
+                root.scanner.acquire("network-panel", 15000);
             refreshDetails();
         } else {
+            if (root.scanner)
+                root.scanner.release("network-panel");
             root.passwordTarget = "";
             root.detailsOpen = false;
             root.notice = "";
@@ -263,16 +266,6 @@ Item {
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refreshDetails()
-    }
-
-    Timer {
-        id: scanTimer
-        interval: 15000
-        onTriggered: {
-            // Stop the radio scan; results stay visible via lastNetworks.
-            if (root.wifiDevice)
-                root.wifiDevice.scannerEnabled = false;
-        }
     }
 
     FileView {
@@ -579,8 +572,8 @@ Item {
             return;
         // A manual scan is a fresh snapshot; drop anything no longer in range.
         root.lastNetworks = root.networks.slice();
-        wifiDevice.scannerEnabled = true;
-        scanTimer.restart();
+        if (root.scanner)
+            root.scanner.acquire("network-panel", 15000);
         bandProcess.running = true;
     }
 

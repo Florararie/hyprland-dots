@@ -20,6 +20,7 @@ PanelWindow {
     property var stats: null
     property var nightLight: null
     property ClipboardService clipboard: null
+    property var wifiScanner: null
     property string openPanel: ""
     property bool grabArmed: false
 
@@ -647,6 +648,7 @@ PanelWindow {
                 NetworkPanel {
                     anchors.fill: parent
                     active: networkPopup.visible
+                    scanner: bar.wifiScanner
                 }
             }
         }

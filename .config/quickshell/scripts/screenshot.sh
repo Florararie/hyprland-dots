@@ -82,6 +82,21 @@ if [ "$delay" -gt 0 ]; then
     done
 fi
 
+# The Rofi frontend freezes the screen while its window/region picker runs.
+# The QML menu does not set this; freeze only once the countdown is over.
+freeze_pid=""
+cleanup_freeze() {
+    [ -n "$freeze_pid" ] && kill "$freeze_pid" 2>/dev/null
+}
+trap cleanup_freeze EXIT
+if [ "${SCREENSHOT_FREEZE:-0}" = "1" ] \
+        && [ "$mode" != "full" ] && [ "$mode" != "window" ] \
+        && command -v hyprpicker >/dev/null 2>&1; then
+    hyprpicker -rz >/dev/null 2>&1 &
+    freeze_pid=$!
+    sleep 0.2
+fi
+
 if [ -z "$outfile" ]; then
     ext=png
     [ "$format" = jpeg ] && ext=jpg
@@ -100,8 +115,9 @@ active_geometry() {
 }
 
 # Window geometry from the visible clients, borrowed from grimblast's
-# approach: only tiled/floating clients on a visible workspace, skipping
-# special workspaces and fullscreen clients that are covered anyway.
+# approach: only clients on a visible workspace. A workspace with a fullscreen
+# window contributes just that window; fullscreen clients on other workspaces
+# stay out. The parentheses matter: `and` binds tighter than `or`.
 selected_window_geometry() {
     local fullscreen_workspaces active_workspaces
     fullscreen_workspaces="$(hyprctl workspaces -j | jq -r 'map(select(.hasfullscreen) | .id)')"
@@ -109,7 +125,7 @@ selected_window_geometry() {
     hyprctl clients -j | jq -r \
         --argjson workspaces "$active_workspaces" \
         --argjson fullscreenWorkspaces "$fullscreen_workspaces" \
-        'map(select(([.workspace.id] | inside($workspaces)) and ([.workspace.id] | inside($fullscreenWorkspaces) | not) or .fullscreen > 0)) | .[] | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' \
+        'map(select(([.workspace.id] | inside($workspaces)) and (([.workspace.id] | inside($fullscreenWorkspaces) | not) or .fullscreen > 0))) | .[] | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' \
         | slurp
 }
 
