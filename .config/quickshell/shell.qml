@@ -82,7 +82,7 @@ ShellRoot {
     // `shell action <name>` is the single entry point for keybinds. The name
     // is resolved against Actions.js so it matches the power menu exactly.
     function runAction(name) {
-        var power = Actions.power(name, settingsStore.powerCustomActions);
+        var power = Actions.power(name);
         if (power) {
             Quickshell.execDetached(["bash", "-c",
                 Actions.fullCommand(power, settingsStore)]);
@@ -408,7 +408,7 @@ ShellRoot {
         }
 
         function actions(): string {
-            return JSON.stringify(Actions.all(settingsStore.powerCustomActions));
+            return JSON.stringify(Actions.all());
         }
 
         function action(name: string): bool {

@@ -20,12 +20,7 @@ PanelWindow {
     // Set when the chosen action needs confirmation before it runs.
     property var confirmAction: null
 
-    readonly property var actions: Actions.powerList(menu.settings
-                                                     ? menu.settings.powerCustomActions
-                                                     : "")
-    readonly property var customActions: Actions.customActions(menu.settings
-                                                               ? menu.settings.powerCustomActions
-                                                               : "")
+    readonly property var actions: Actions.powerActions
 
     readonly property var targetScreen: {
         var screens = Quickshell.screens;
@@ -239,36 +234,6 @@ PanelWindow {
                         selected: menu.selected === index
                         onClicked: {
                             menu.selected = index;
-                            menu.choose(modelData);
-                        }
-                    }
-                }
-            }
-
-            Flow {
-                width: parent.width
-                spacing: 10
-                visible: menu.customActions.length > 0
-
-                Repeater {
-                    model: menu.customActions
-
-                    delegate: PowerAction {
-                        required property var modelData
-                        required property int index
-
-                        readonly property int fixedCount: Actions.powerActions.length
-
-                        width: (powerRow.width - powerRow.spacing * 4) / 5
-                        height: 62
-                        iconSize: 18
-                        labelSize: Theme.fontXs
-                        icon: modelData.icon
-                        label: modelData.label
-                        accent: menu.accentFor(modelData.accent)
-                        selected: menu.selected === fixedCount + index
-                        onClicked: {
-                            menu.selected = fixedCount + index;
                             menu.choose(modelData);
                         }
                     }

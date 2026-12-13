@@ -328,12 +328,6 @@ var entries = [
         control: "toggle"
     },
     {
-        key: "powerCustomActions", type: "string", default: "",
-        page: "session", group: "Power menu", label: "Custom actions",
-        description: "One per line, \"Label = command\"; each is callable as shell action custom-<label>",
-        control: "text", placeholder: "Hibernate = systemctl hibernate"
-    },
-    {
         key: "powerBeforeHook", type: "string", default: "",
         page: "session", group: "Power menu", label: "Before hook",
         description: "Command run before every power action, from any entry point",

@@ -17,10 +17,6 @@
 //   command     fallback command
 //   confirm     ask before running when `powerConfirmActions` is on
 //
-// Custom actions come from `powerCustomActions`, one "Label = command" line
-// each. They are appended after the fixed five and use the same name/command
-// resolution, so keybinds can call them as `shell action custom-<slug>`.
-//
 // Media entry fields:
 //   name        stable action name
 //   label       spoken/listed label
@@ -70,47 +66,8 @@ function find(list, name) {
     return null;
 }
 
-function slugify(text) {
-    return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-")
-               .replace(/^-+|-+$/g, "");
-}
-
-function customActions(text) {
-    var rows = [];
-    var seen = {};
-    var lines = String(text || "").split("\n");
-    for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].trim();
-        if (line === "" || line.charAt(0) === "#")
-            continue;
-        var split = line.indexOf("=");
-        if (split < 1)
-            continue;
-        var label = line.substring(0, split).trim();
-        var command = line.substring(split + 1).trim();
-        var slug = slugify(label);
-        if (label === "" || command === "" || slug === "")
-            continue;
-        var name = "custom-" + slug;
-        if (seen[name])
-            continue;
-        seen[name] = true;
-        rows.push({
-            "name": name, "label": label, "icon": "\uf013",
-            "accent": "secondary", "command": command,
-            "custom": true, "confirm": false
-        });
-    }
-    return rows;
-}
-
-function powerList(customText) {
-    return powerActions.concat(customActions(customText));
-}
-
-function power(name, customText) {
-    var fixed = find(powerActions, name);
-    return fixed !== null ? fixed : find(customActions(customText), name);
+function power(name) {
+    return find(powerActions, name);
 }
 
 // The command a menu or keybind should actually run, hooks included. Hook
@@ -119,8 +76,6 @@ function power(name, customText) {
 function commandFor(action, settings) {
     if (!action)
         return "";
-    if (action.custom)
-        return action.command;
     var value = settings ? settings[action.setting] : "";
     return value !== undefined && value !== null && value !== ""
            ? value : action.command;
@@ -142,15 +97,11 @@ function media(name) {
     return find(mediaActions, name);
 }
 
-function all(customText) {
+function all() {
     var rows = [];
-    var custom = customActions(customText);
     for (var i = 0; i < powerActions.length; i++)
         rows.push({ "name": powerActions[i].name, "label": powerActions[i].label,
                     "kind": "power" });
-    for (var c = 0; c < custom.length; c++)
-        rows.push({ "name": custom[c].name, "label": custom[c].label,
-                    "kind": "custom" });
     for (var j = 0; j < mediaActions.length; j++)
         rows.push({ "name": mediaActions[j].name, "label": mediaActions[j].label,
                     "kind": "media" });

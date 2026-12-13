@@ -143,8 +143,7 @@ Item {
             return;
         if (text.indexOf("action:") === 0) {
             var name = text.substring(7).trim();
-            var power = Actions.power(name, root.settings
-                                      ? root.settings.powerCustomActions : "");
+            var power = Actions.power(name);
             if (power) {
                 Quickshell.execDetached(["bash", "-c",
                     Actions.fullCommand(power, root.settings)]);

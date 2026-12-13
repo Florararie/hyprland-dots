@@ -158,7 +158,6 @@ Item {
     property string powerRebootCommand: defaultValues.powerRebootCommand
     property string powerShutdownCommand: defaultValues.powerShutdownCommand
     property bool powerConfirmActions: defaultValues.powerConfirmActions
-    property string powerCustomActions: defaultValues.powerCustomActions
     property string powerBeforeHook: defaultValues.powerBeforeHook
     property string powerAfterHook: defaultValues.powerAfterHook
 

@@ -165,7 +165,6 @@ Power menu, idle inhibition and night light.
 | `powerRebootCommand` | text | `hyprshutdown -t 'Restarting...' --post-cmd 'systemctl reboot'` |  | Reboot — Command run by the reboot button |
 | `powerShutdownCommand` | text | `hyprshutdown -t 'Shutting down...' --post-cmd 'systemctl poweroff'` |  | Shutdown — Command run by the shutdown button |
 | `powerConfirmActions` | toggle | `true` |  | Confirm destructive actions — Ask before logout, reboot and shutdown in the power menu |
-| `powerCustomActions` | text | `""` |  | Custom actions — One per line, "Label = command"; each is callable as shell action custom-<label> |
 | `powerBeforeHook` | text | `""` |  | Before hook — Command run before every power action, from any entry point |
 | `powerAfterHook` | text | `""` |  | After hook — Command run after every power action returns |
 
