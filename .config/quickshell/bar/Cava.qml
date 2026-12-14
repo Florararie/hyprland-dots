@@ -15,13 +15,17 @@ Item {
     property bool showWhenIdle: true
     // Bound to bar visibility so a hidden bar stops the 60 fps spectrum.
     property bool running: true
+    // Pixels per bar. The bar uses the compact default; the desktop
+    // visualizer passes a larger slot so it spreads across the screen.
+    property real barSlot: 4
 
     readonly property int spectrumBands: root.mirrored ? Math.max(1, Math.ceil(root.bars / 2))
                                                         : root.bars
     readonly property int displayBars: root.bars
     // Keep the module the same width no matter how many bars are drawn.
     readonly property real slot: displayBars > 0
-                                 ? (root.bars * 4 - 3) / displayBars : 0
+                                 ? (root.bars * root.barSlot - (root.barSlot - 1))
+                                   / displayBars : 0
     readonly property real barWidth: Math.max(1, slot * 0.62)
     readonly property real gap: Math.max(1, slot - barWidth)
     readonly property real stage: Math.max(1, root.maxHeight)
@@ -29,7 +33,8 @@ Item {
 
     property real peak: 0
 
-    implicitWidth: displayBars > 0 ? root.bars * 4 - 3 : 0
+    implicitWidth: displayBars > 0
+                   ? root.bars * root.barSlot - (root.barSlot - 1) : 0
     implicitHeight: root.maxHeight + 4
     visible: root.showWhenIdle || root.active
 

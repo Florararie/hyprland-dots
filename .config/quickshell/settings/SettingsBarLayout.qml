@@ -97,6 +97,14 @@ Column {
         groups: ["Widget defaults"]
     }
 
+    SettingsCatalogRows {
+        width: page.width
+        settings: page.panel ? page.panel.settings : null
+        panel: page.panel
+        pageId: "bar"
+        groups: ["Desktop visualizer"]
+    }
+
     Text {
         width: page.width
         text: "Widget defaults apply to modules that have no override. Open a "

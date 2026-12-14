@@ -87,6 +87,17 @@ Item {
     property bool cavaReversed: defaultValues.cavaReversed
     property bool cavaCentered: defaultValues.cavaCentered
     property bool cavaShowWhenIdle: defaultValues.cavaShowWhenIdle
+    property bool desktopCavaEnabled: defaultValues.desktopCavaEnabled
+    property int desktopCavaBars: defaultValues.desktopCavaBars
+    property bool desktopCavaFullWidth: defaultValues.desktopCavaFullWidth
+    property int desktopCavaBarWidth: defaultValues.desktopCavaBarWidth
+    property int desktopCavaHeight: defaultValues.desktopCavaHeight
+    property string desktopCavaStyle: defaultValues.desktopCavaStyle
+    property bool desktopCavaMirrored: defaultValues.desktopCavaMirrored
+    property bool desktopCavaReversed: defaultValues.desktopCavaReversed
+    property bool desktopCavaCentered: defaultValues.desktopCavaCentered
+    property bool desktopCavaShowWhenIdle: defaultValues.desktopCavaShowWhenIdle
+    property int desktopCavaMargin: defaultValues.desktopCavaMargin
     property bool showClockSeconds: defaultValues.showClockSeconds
     property bool clock24h: defaultValues.clock24h
     property string calendarCountry: defaultValues.calendarCountry

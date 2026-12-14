@@ -519,6 +519,80 @@ var entries = [
         group: "Widget defaults", label: "CAVA when idle by default",
         control: "toggle"
     },
+    // Desktop visualizer ---------------------------------------------------
+    // A second Cava instance on the bottom layer, above the wallpaper and
+    // below normal windows. It shares Cava.qml with the bar module.
+    {
+        key: "desktopCavaEnabled", type: "bool", default: false, page: "bar",
+        group: "Desktop visualizer", label: "Enable",
+        description: "Draw a Cava visualizer on the desktop wallpaper",
+        control: "toggle"
+    },
+    {
+        key: "desktopCavaBars", type: "int", default: 64, min: 8, max: 128,
+        step: 2, page: "bar", group: "Desktop visualizer",
+        label: "CAVA bands",
+        description: "Band count; the cava feed provides 128",
+        control: "stepper"
+    },
+    {
+        key: "desktopCavaFullWidth", type: "bool", default: true,
+        page: "bar", group: "Desktop visualizer", label: "Full width",
+        description: "Stretch across the screen edge to edge; overrides bar width",
+        control: "toggle"
+    },
+    {
+        key: "desktopCavaBarWidth", type: "int", default: 10, min: 2,
+        max: 80, step: 1, suffix: " px", page: "bar",
+        group: "Desktop visualizer", label: "Bar width",
+        description: "Width of each visualizer bar",
+        control: "stepper",
+        visibleWhen: { key: "desktopCavaFullWidth", not: true }
+    },
+    {
+        key: "desktopCavaHeight", type: "int", default: 96, min: 8, max: 320,
+        step: 2, suffix: " px", page: "bar",
+        group: "Desktop visualizer", label: "Height",
+        description: "Maximum visualizer height",
+        control: "stepper"
+    },
+    {
+        key: "desktopCavaStyle", type: "enum", default: "bars", page: "bar",
+        group: "Desktop visualizer", label: "Style",
+        control: "choice",
+        choices: [
+            { value: "bars", label: "Bars" },
+            { value: "wave", label: "Wave" }
+        ]
+    },
+    {
+        key: "desktopCavaMirrored", type: "bool", default: false,
+        page: "bar", group: "Desktop visualizer", label: "Mirrored",
+        control: "toggle"
+    },
+    {
+        key: "desktopCavaReversed", type: "bool", default: false,
+        page: "bar", group: "Desktop visualizer", label: "Reversed",
+        control: "toggle"
+    },
+    {
+        key: "desktopCavaCentered", type: "bool", default: false,
+        page: "bar", group: "Desktop visualizer", label: "Centred",
+        description: "Grow around the middle instead of up from the bottom",
+        control: "toggle"
+    },
+    {
+        key: "desktopCavaShowWhenIdle", type: "bool", default: true,
+        page: "bar", group: "Desktop visualizer", label: "Show when idle",
+        control: "toggle"
+    },
+    {
+        key: "desktopCavaMargin", type: "int", default: 32, min: 0, max: 500,
+        step: 2, suffix: " px", page: "bar",
+        group: "Desktop visualizer", label: "Bottom margin",
+        description: "Gap between the visualizer and the screen edge",
+        control: "stepper"
+    },
     {
         key: "showClockSeconds", type: "bool", default: true, page: "bar",
         group: "Widget defaults", label: "Clock seconds by default",

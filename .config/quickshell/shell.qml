@@ -221,6 +221,10 @@ ShellRoot {
         settings: settingsStore
     }
 
+    DesktopCava {
+        settings: settingsStore
+    }
+
     BluetoothAuthPrompt {
         authRequest: bluetoothAgent.prompt
         respond: function (id, accepted, value) {

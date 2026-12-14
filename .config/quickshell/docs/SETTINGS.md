@@ -80,6 +80,22 @@ Zone layout, module overrides and bar behaviour.
 | `showClockSeconds` | toggle | `true` |  | Clock seconds by default — Used by clock modules without their own override |
 | `clock24h` | toggle | `false` |  | 24-hour clock by default |
 
+### Desktop visualizer
+
+| Key | Type | Default | Allowed | Description |
+| --- | --- | --- | --- | --- |
+| `desktopCavaEnabled` | toggle | `false` |  | Enable — Draw a Cava visualizer on the desktop wallpaper |
+| `desktopCavaBars` | stepper | `64` | 8 – 128 | CAVA bands — Band count; the cava feed provides 128 |
+| `desktopCavaFullWidth` | toggle | `true` |  | Full width — Stretch across the screen edge to edge; overrides bar width |
+| `desktopCavaBarWidth` | stepper | `10` | 2 – 80 | Bar width — Width of each visualizer bar |
+| `desktopCavaHeight` | stepper | `96` | 8 – 320 | Height — Maximum visualizer height |
+| `desktopCavaStyle` | choice | `bars` | `bars`, `wave` | Style |
+| `desktopCavaMirrored` | toggle | `false` |  | Mirrored |
+| `desktopCavaReversed` | toggle | `false` |  | Reversed |
+| `desktopCavaCentered` | toggle | `false` |  | Centred — Grow around the middle instead of up from the bottom |
+| `desktopCavaShowWhenIdle` | toggle | `true` |  | Show when idle |
+| `desktopCavaMargin` | stepper | `32` | 0 – 500 | Bottom margin — Gap between the visualizer and the screen edge |
+
 ## Notifications
 
 Popup timing, filtering rules and the inbox.
