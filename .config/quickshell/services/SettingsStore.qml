@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../bar/BarLayout.js" as BarLayout
+import "../core/DesktopCavaConfig.js" as DesktopCavaConfig
 import "../core/SettingsCatalog.js" as Catalog
 import "../core"
 
@@ -24,6 +25,7 @@ Item {
         var base = Catalog.defaults();
         base.layout = BarLayout.defaultLayout();
         base.monitorLayouts = ({});
+        base.desktopCavaDisplays = ({});
         base.theme = ({});
         base.widgets = [];
         base.layoutPresets = [];
@@ -87,17 +89,8 @@ Item {
     property bool cavaReversed: defaultValues.cavaReversed
     property bool cavaCentered: defaultValues.cavaCentered
     property bool cavaShowWhenIdle: defaultValues.cavaShowWhenIdle
-    property bool desktopCavaEnabled: defaultValues.desktopCavaEnabled
-    property int desktopCavaBars: defaultValues.desktopCavaBars
-    property bool desktopCavaFullWidth: defaultValues.desktopCavaFullWidth
-    property int desktopCavaBarWidth: defaultValues.desktopCavaBarWidth
-    property int desktopCavaHeight: defaultValues.desktopCavaHeight
-    property string desktopCavaStyle: defaultValues.desktopCavaStyle
-    property bool desktopCavaMirrored: defaultValues.desktopCavaMirrored
-    property bool desktopCavaReversed: defaultValues.desktopCavaReversed
-    property bool desktopCavaCentered: defaultValues.desktopCavaCentered
-    property bool desktopCavaShowWhenIdle: defaultValues.desktopCavaShowWhenIdle
-    property int desktopCavaMargin: defaultValues.desktopCavaMargin
+    // Desktop visualizer, one record per display keyed by monitor name.
+    property var desktopCavaDisplays: ({})
     property bool showClockSeconds: defaultValues.showClockSeconds
     property bool clock24h: defaultValues.clock24h
     property string calendarCountry: defaultValues.calendarCountry
@@ -282,6 +275,25 @@ Item {
     function hasOverride(monitorName) {
         return !!(monitorName && root.monitorLayouts
                   && root.monitorLayouts[monitorName]);
+    }
+
+    // Desktop visualizer records. A monitor without a record draws nothing.
+    function desktopCavaFor(monitorName) {
+        return !!(monitorName && root.desktopCavaDisplays
+                  && root.desktopCavaDisplays[monitorName])
+               ? root.desktopCavaDisplays[monitorName] : null;
+    }
+
+    // Replace one display record; every other display keeps its settings.
+    function setDesktopCava(monitorName, record) {
+        if (!monitorName)
+            return;
+        var all = {};
+        for (var key in root.desktopCavaDisplays)
+            all[key] = root.desktopCavaDisplays[key];
+        all[monitorName] = DesktopCavaConfig.clean(record);
+        root.desktopCavaDisplays = all;
+        root.save();
     }
 
     // True when making `parentName` the parent of `monitorName` would create
@@ -846,6 +858,8 @@ Item {
                 for (var name in values[key])
                     overrides[name] = BarLayout.cleanOverride(values[key][name]);
                 root.monitorLayouts = overrides;
+            } else if (key === "desktopCavaDisplays") {
+                root.desktopCavaDisplays = DesktopCavaConfig.cleanMap(values[key]);
             } else if (key === "customModules") {
                 var modules = [];
                 for (var m = 0; m < values[key].length; m++) {

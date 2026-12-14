@@ -715,6 +715,7 @@ PanelWindow {
                     visible: !panel.searching
                     sourceComponent: panel.page === "bar" ? barPage
                                    : panel.page === "colors" ? colorsPage
+                                   : panel.page === "desktop" ? desktopPage
                                                              : genericPage
                     height: item ? item.implicitHeight : 0
 
@@ -865,6 +866,7 @@ PanelWindow {
     // Page bodies ---------------------------------------------------------
     Component { id: genericPage; SettingsPage { } }
     Component { id: barPage; SettingsBarLayout { } }
+    Component { id: desktopPage; DesktopCavaSettings { } }
     Component { id: colorsPage; SettingsColors { } }
 
     // Dropdown overlay ----------------------------------------------------
