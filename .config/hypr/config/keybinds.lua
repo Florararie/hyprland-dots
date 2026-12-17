@@ -68,7 +68,7 @@ end)
 
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 
--- Move focus with mainMod + arrow keys.
+-- Move focus with mainMod + SHIFT + arrow keys.
 -- The pages layout handles these itself, so arrows wrap to the next/prev page.
 local function focus(direction)
     local win = hl.get_active_window()
