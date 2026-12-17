@@ -14,8 +14,9 @@ hl.config({
 
         resize_on_border        = true,
         extend_border_grab_area = 8,
-        layout                  = "dwindle",
+        --layout                  = "dwindle",
         --layout                  = "scrolling",
+        layout                  = "lua:pages", -- see config/layouts.lua
     },
 })
 

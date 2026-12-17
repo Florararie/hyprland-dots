@@ -23,6 +23,10 @@ There is no display manager in this setup. From a TTY, log in and run `Hyprland`
 By default uses a custom Quickshell configuration. But ships Wayle and my config with it as a fallback
 If you want to use something else though, go ahead. I aint your mother :p
 
+## Layout
+
+The default layout is `lua:pages` (`~/.config/hypr/config/layouts.lua`). It puts 3 tiled windows on each page in a dwindle-style tile. Windows 4-6 make page 2, and so on. Only the page with the focused window is on screen. Focusing a window on another page slides that page in. Essentially a hybrid of Scrolling + Dwindle.
+
 ## Monitor Configuration
 This setup is configured for two monitors named `DP-2` (primary) and `HDMI-A-1` (secondary).
 If your monitor names differ you will need to update them in the following files:

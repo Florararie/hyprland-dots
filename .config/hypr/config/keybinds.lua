@@ -68,17 +68,39 @@ end)
 
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 
--- Move focus with mainMod + arrow keys
-hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+-- Move focus with mainMod + arrow keys.
+-- The pages layout handles these itself, so arrows wrap to the next/prev page.
+local function focus(direction)
+    local win = hl.get_active_window()
+    if win and win.layout and win.layout.name == "lua:pages" then
+        hl.dispatch(hl.dsp.layout("focus " .. direction))
+    else
+        hl.dispatch(hl.dsp.focus({ direction = direction }))
+    end
+end
+hl.bind(mainMod .. " + left",  function() focus("left") end)
+hl.bind(mainMod .. " + right", function() focus("right") end)
+hl.bind(mainMod .. " + up",    function() focus("up") end)
+hl.bind(mainMod .. " + down",  function() focus("down") end)
 
--- Move windows with mainMod + arrow keys
-hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
-hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
-hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
-hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+-- Jump between pages of the lua:pages layout
+hl.bind(mainMod .. " + ALT + left",  hl.dsp.layout("page prev"))
+hl.bind(mainMod .. " + ALT + right", hl.dsp.layout("page next"))
+
+-- Move windows with mainMod + SHIFT + arrow keys.
+-- The pages layout swaps windows between its own slots.
+local function move_window(direction)
+    local win = hl.get_active_window()
+    if win and win.layout and win.layout.name == "lua:pages" then
+        hl.dispatch(hl.dsp.layout("move " .. direction))
+    else
+        hl.dispatch(hl.dsp.window.move({ direction = direction }))
+    end
+end
+hl.bind(mainMod .. " + SHIFT + left",  function() move_window("left") end)
+hl.bind(mainMod .. " + SHIFT + right", function() move_window("right") end)
+hl.bind(mainMod .. " + SHIFT + up",    function() move_window("up") end)
+hl.bind(mainMod .. " + SHIFT + down",  function() move_window("down") end)
 
 -- Switch workspaces with mainMod + [1-0] (0 = 10)
 -- Move active window to a workspace with mainMod + SHIFT + [1-0] (0 = 10)
@@ -94,9 +116,34 @@ hl.bind(mainMod .. " + SHIFT + TAB",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
--- Move/resize windows with mainMod + LMB/RMB and dragging
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+-- Move/resize windows with mainMod + LMB/RMB and dragging.
+-- On a pages workspace, tell the layout before the drag starts so it can
+-- keep the grabbed window's slot free and put it back on drop.
+hl.bind(mainMod .. " + mouse:272", function()
+    local win = hl.get_active_window()
+    if win and not win.floating and win.layout and win.layout.name == "lua:pages" then
+        hl.dispatch(hl.dsp.layout("drag begin"))
+    end
+    hl.dispatch(hl.dsp.window.drag())
+end, { mouse = true })
+
+-- The pages layout resizes its own slots; floating windows use native resize.
+local pages_resizing = false
+hl.bind(mainMod .. " + mouse:273", function()
+    local win = hl.get_active_window()
+    if win and not win.floating and win.layout and win.layout.name == "lua:pages" then
+        pages_resizing = true
+        hl.dispatch(hl.dsp.layout("resize begin"))
+    else
+        hl.dispatch(hl.dsp.window.resize())
+    end
+end, { mouse = true })
+hl.bind(mainMod .. " + mouse:273", function()
+    if pages_resizing then
+        pages_resizing = false
+        hl.dispatch(hl.dsp.layout("resize end"))
+    end
+end, { release = true })
 
 -- Laptop multimedia keys for volume and LCD brightness
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
